@@ -30,6 +30,12 @@ const routes = [
     meta: { title: 'Local Overview Report' }
   },
   {
+    path: '/bi-report-demo',
+    name: 'BIReportDemo',
+    component: () => import('../views/BIReportDemo/index.vue'),
+    meta: { title: 'BI 报表交互规范 Demo' }
+  },
+  {
     path: '/ai-analyses-task',
     name: 'AIAnalysesTask',
     component: () => import('../views/AIAnalysesTask/index.vue'),
@@ -99,9 +105,9 @@ const routes = [
     ]
   },
   {
-    /* 精确匹配 /meta-event 时重定向到默认页签；避免与可选参数路由形成无限重定向 */
+    /* 精确匹配 /meta-event 时重定向到默认视图（结构一览）；避免与可选参数路由形成无限重定向 */
     path: '/meta-event',
-    redirect: '/meta-event/events'
+    redirect: '/meta-event/structure'
   },
   {
     path: '/meta-event/:tab?',

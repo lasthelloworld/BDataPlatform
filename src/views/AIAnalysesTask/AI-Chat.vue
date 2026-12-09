@@ -35,64 +35,162 @@
           </div>
         </div>
 
-        <div class="history-section" data-marker="history-group">
-          <div class="history-title">历史会话记录</div>
-          <div class="history-group-label">今天</div>
-          <div class="history-list">
+        <div class="folder-groups" data-marker="session-folder-groups">
+          <div class="folders-topbar">
+            <span class="folders-title">项目</span>
+            <span
+              class="folder-add-icon"
+              data-marker="btn-create-folder"
+              title="新建项目文件夹"
+              @click="openCreateFolder()"
+            >＋</span>
+          </div>
+
+          <template v-for="(f, idx) in allFolders" :key="f.id">
             <div
-              v-for="s in sessions"
-              :key="s.id"
-              class="history-item"
-              :class="{ active: s.id === currentSessionId }"
-              :data-marker="'history-item-' + s.id"
-              @click="selectSession(s.id)"
+              v-if="idx === projectFolders.length"
+              class="folders-subtitle"
+              data-marker="default-folder-divider"
+            >默认分类</div>
+            <div class="folder-group" :data-marker="'folder-' + f.id">
+            <div
+              class="folder-head"
+              :class="{ 'static-head': !f.custom }"
+              :data-marker="'folder-head-' + f.id"
+              @click="f.custom && toggleFolder(f.id)"
             >
-              <template v-if="renameTargetId === s.id">
-                <input
-                  class="hi-input"
-                  v-model="renameText"
-                  ref="renameInputRef"
-                  :data-marker="'history-item-rename-input-' + s.id"
-                  @click.stop
-                  @keydown.enter="confirmRename"
-                  @keydown.esc="cancelRename"
-                  @blur="confirmRename"
-                />
-              </template>
-              <template v-else>
+              <span v-if="f.custom" class="folder-arrow" :class="{ open: !collapsedFolders[f.id] }">▸</span>
+              <span class="folder-icon">{{ folderIcon(f.id) }}</span>
+              <span class="folder-name" :title="f.name">{{ f.name }}</span>
+              <span class="folder-count">{{ folderCount(f.id) }}</span>
+              <span v-if="f.custom" class="folder-actions">
+                <span
+                  class="fa-btn"
+                  :data-marker="'folder-rename-' + f.id"
+                  title="重命名文件夹"
+                  @click.stop="openRenameFolder(f)"
+                >✎</span>
+                <a-popconfirm
+                  title="删除该文件夹？其中会话将回到历史会话记录"
+                  ok-text="删除"
+                  cancel-text="取消"
+                  @confirm="deleteFolder(f.id)"
+                >
+                  <span
+                    class="fa-btn danger"
+                    :data-marker="'folder-delete-' + f.id"
+                    title="删除文件夹"
+                    @click.stop
+                  >🗑</span>
+                </a-popconfirm>
+              </span>
+            </div>
+
+            <!-- 定时分析记录：系统定时任务输出 -->
+            <div
+              v-show="isFolderExpanded(f)"
+              v-if="f.id === 'scheduled'"
+              class="history-list"
+              data-marker="task-output-group"
+            >
+              <div
+                v-for="t in taskOutputs"
+                :key="t.id"
+                class="history-item task-item"
+                :class="{ failed: t.status === 'failed', active: activeTask && activeTask.id === t.id && activeView === 'taskDetail' }"
+                :data-marker="'task-output-item-' + t.id"
+                @click="viewTaskOutput(t)"
+              >
+                <svg class="hi-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+                <span class="hi-text">{{ t.name }}</span>
+                <span class="task-status" :class="t.status">{{ t.status === 'success' ? '✓' : '!' }}</span>
+              </div>
+            </div>
+
+            <!-- 会话列表：历史会话记录 + 自定义项目文件夹 -->
+            <div
+              v-else
+              v-show="isFolderExpanded(f)"
+              class="history-list"
+              :data-marker="'history-group-' + f.id"
+            >
+              <div
+                v-for="s in folderSessions(f.id)"
+                :key="s.id"
+                class="history-item"
+                :class="{ active: s.id === currentSessionId }"
+                :data-marker="'history-item-' + s.id"
+                @click="selectSession(s.id)"
+                @contextmenu.prevent="openContextMenu($event, s)"
+              >
+                <template v-if="renameTargetId === s.id">
+                  <input
+                    class="hi-input"
+                    v-model="renameText"
+                    ref="renameInputRef"
+                    :data-marker="'history-item-rename-input-' + s.id"
+                    @click.stop
+                    @keydown.enter="confirmRename"
+                    @keydown.esc="cancelRename"
+                    @blur="confirmRename"
+                  />
+                </template>
+                <template v-else>
+                  <svg class="hi-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                  <span class="hi-text">{{ s.title }}</span>
+                  <span class="hi-actions">
+                    <span
+                      class="hi-rate"
+                      :data-marker="'history-item-rate-' + s.id"
+                      title="评价本次对话"
+                      @click.stop="rateSession(s)"
+                    ><svg class="hi-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>
+                    <span class="hi-edit" :data-marker="'history-item-edit-' + s.id" @click.stop="openRename(s)" title="重命名">✎</span>
+                    <a-popconfirm
+                      title="确定删除该会话？"
+                      ok-text="删除"
+                      cancel-text="取消"
+                      @confirm="deleteSession(s.id)"
+                    >
+                      <span class="hi-del" @click.stop title="删除">🗑</span>
+                    </a-popconfirm>
+                  </span>
+                </template>
+              </div>
+              <div v-if="!folderSessions(f.id).length" class="folder-empty">暂无会话，右键会话可归类到此</div>
+            </div>
+            </div>
+          </template>
+
+          <!-- 归档会话：用户端列表隐藏，AI Agent 后台仍可检索 -->
+          <div class="folder-group archive-group" data-marker="archive-group">
+            <div class="folder-head" data-marker="archive-head" @click="archiveOpen = !archiveOpen">
+              <span class="folder-arrow" :class="{ open: archiveOpen }">▸</span>
+              <span class="folder-icon">📦</span>
+              <span class="folder-name">已归档</span>
+              <span class="folder-count">{{ archivedSessions.length }}</span>
+              <span class="archive-tip" title="归档会话在用户端隐藏，仅供 AI Agent 后台检索">后台可见</span>
+            </div>
+            <div v-show="archiveOpen" class="history-list" data-marker="archive-list">
+              <div
+                v-for="s in archivedSessions"
+                :key="'arc-' + s.id"
+                class="history-item archived"
+                :data-marker="'archive-item-' + s.id"
+                @click="selectSession(s.id)"
+              >
                 <svg class="hi-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                 <span class="hi-text">{{ s.title }}</span>
-                <span class="hi-actions">
-                  <span class="hi-edit" :data-marker="'history-item-edit-' + s.id" @click.stop="openRename(s)" title="重命名">✎</span>
-                  <a-popconfirm
-                    title="确定删除该会话？"
-                    ok-text="删除"
-                    cancel-text="取消"
-                    @confirm="deleteSession(s.id)"
-                  >
-                    <span class="hi-del" @click.stop title="删除">🗑</span>
-                  </a-popconfirm>
+                <span class="hi-actions always">
+                  <span
+                    class="hi-restore"
+                    :data-marker="'archive-restore-' + s.id"
+                    title="恢复为活跃会话"
+                    @click.stop="restoreSession(s)"
+                  >↩</span>
                 </span>
-              </template>
-            </div>
-          </div>
-        </div>
-
-        <div class="history-section task-section" data-marker="task-output-group">
-          <div class="history-title">定时任务输出记录</div>
-          <div class="history-group-label">最近执行</div>
-          <div class="history-list">
-            <div
-              v-for="t in taskOutputs"
-              :key="t.id"
-              class="history-item task-item"
-              :class="{ failed: t.status === 'failed', active: activeTask && activeTask.id === t.id && activeView === 'taskDetail' }"
-              :data-marker="'task-output-item-' + t.id"
-              @click="viewTaskOutput(t)"
-            >
-              <svg class="hi-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
-              <span class="hi-text">{{ t.name }}</span>
-              <span class="task-status" :class="t.status">{{ t.status === 'success' ? '✓' : '!' }}</span>
+              </div>
+              <div v-if="!archivedSessions.length" class="folder-empty">暂无归档会话</div>
             </div>
           </div>
         </div>
@@ -664,7 +762,7 @@
         </div>
       </a-drawer>
 
-      <!-- 离开会话评分弹框 -->
+      <!-- 会话评价弹框（由会话项上的 ⭐ 按钮手动触发） -->
       <a-modal
         v-model:open="ratingVisible"
         :width="520"
@@ -673,7 +771,7 @@
         :mask-closable="false"
         :destroy-on-close="true"
         data-marker="rating-modal"
-        @cancel="snoozeAndLeave"
+        @cancel="closeRating"
       >
         <!-- 星级打分 + 备注 -->
         <div v-if="ratingStep === 'score'" class="rt-score" data-marker="rating-step-score">
@@ -730,7 +828,7 @@
           </div>
 
           <div class="rt-actions">
-            <a-button data-marker="rating-later" @click="snoozeAndLeave">稍后评价</a-button>
+            <a-button data-marker="rating-cancel" @click="closeRating">取消</a-button>
             <a-button
               type="primary"
               :disabled="!ratingCanSubmit"
@@ -745,7 +843,7 @@
           <div class="rt-thanks-icon">🙏</div>
           <div class="rt-thanks-title">感谢您的反馈！</div>
           <div class="rt-thanks-sub">本次评分 <b>{{ lastRatingTotal }}</b> / 15 分，我们已记录</div>
-          <a-button type="primary" data-marker="rating-finish" @click="finishRating">完成</a-button>
+          <a-button type="primary" data-marker="rating-finish" @click="closeRating">完成</a-button>
         </div>
       </a-modal>
 
@@ -1111,12 +1209,83 @@
         </div>
       </template>
     </section>
+
+    <!-- 会话右键菜单：归类 / 归档 -->
+    <div
+      v-if="contextMenu.visible"
+      class="ctx-menu"
+      data-marker="session-context-menu"
+      :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }"
+      @click.stop
+      @contextmenu.prevent
+    >
+      <div class="ctx-title" :title="ctxSessionTitle">{{ ctxSessionTitle }}</div>
+      <div
+        class="ctx-item has-sub"
+        data-marker="context-classify"
+        @mouseenter="ctxSubOpen = true"
+        @mouseleave="ctxSubOpen = false"
+      >
+        <span>📁 归类到</span>
+        <span class="ctx-arrow">▸</span>
+        <div v-show="ctxSubOpen" class="ctx-submenu" data-marker="context-classify-folder-list">
+          <div
+            class="ctx-sub-item"
+            :class="{ current: ctxSessionFolder === 'history' }"
+            data-marker="context-classify-history"
+            @click="classifySession('history')"
+          >🗂 历史会话记录</div>
+          <div
+            v-for="f in projectFolders"
+            :key="'cm-' + f.id"
+            class="ctx-sub-item"
+            :class="{ current: ctxSessionFolder === f.id }"
+            :data-marker="'context-classify-' + f.id"
+            @click="classifySession(f.id)"
+          >📁 {{ f.name }}</div>
+          <div class="ctx-divider"></div>
+          <div
+            class="ctx-sub-item new-folder"
+            data-marker="context-new-folder"
+            @click="openCreateFolder(contextMenu.sessionId)"
+          >＋ 新建项目文件夹</div>
+        </div>
+      </div>
+      <div class="ctx-item" data-marker="context-archive" @click="archiveSession()">📦 归档（隐藏）</div>
+      <div class="ctx-divider"></div>
+      <div class="ctx-item" data-marker="context-rename" @click="renameFromContext()">✎ 重命名</div>
+    </div>
+
+    <!-- 新建 / 重命名项目文件夹弹窗 -->
+    <div v-if="folderModal.visible" class="folder-modal-mask" data-marker="folder-modal" @click.self="closeFolderModal">
+      <div class="folder-modal">
+        <div class="fm-title">{{ folderModal.mode === 'create' ? '新建项目文件夹' : '重命名项目文件夹' }}</div>
+        <input
+          ref="folderModalInput"
+          v-model="folderModal.name"
+          class="fm-input"
+          data-marker="folder-modal-input"
+          placeholder="请输入文件夹名称"
+          maxlength="20"
+          @keydown.enter="submitFolderModal"
+          @keydown.esc="closeFolderModal"
+        />
+        <div class="fm-actions">
+          <button class="fm-btn" data-marker="folder-modal-cancel" @click="closeFolderModal">取消</button>
+          <button
+            class="fm-btn primary"
+            data-marker="folder-modal-confirm"
+            :disabled="!folderModal.name.trim()"
+            @click="submitFolderModal"
+          >确定</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
-import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import * as echarts from 'echarts'
 import { message } from 'ant-design-vue'
 import ScheduledTasks from './ScheduledTasks.vue'
@@ -1432,9 +1601,20 @@ function generateMockResponse(question) {
 }
 
 /* ---------- 会话状态 ---------- */
+const HISTORY_FOLDER_ID = 'history'
+const SCHEDULED_FOLDER_ID = 'scheduled'
+
 let sessionSeq = 0
 function createSession(title = '新会话', type = 'chat') {
-  return { id: 'sess_' + (++sessionSeq), title, type, messages: [], createdAt: new Date() }
+  return {
+    id: 'sess_' + (++sessionSeq),
+    title,
+    type,
+    messages: [],
+    createdAt: new Date(),
+    folderId: HISTORY_FOLDER_ID,
+    archived: false
+  }
 }
 
 /* 定时任务输出记录（mock，每条带 AI 执行详情） */
@@ -1501,8 +1681,199 @@ const taskOutputs = reactive([
   }
 ])
 
-const sessions = reactive([createSession()])
+/* 演示用会话（业务场景 mock，与项目文件夹示例配套） */
+function seededSession(title, folderId = HISTORY_FOLDER_ID, archived = false) {
+  return { ...createSession(title), folderId, archived }
+}
+
+const sessions = reactive([
+  seededSession('onedrama 近 7 天 DAU 异动归因'),
+  seededSession('2026 Q3 分国家 ROI 对比'),
+  seededSession('瀑布流广告填充率下降排查', 'pf_1'),
+  seededSession('eCPM 环比下滑渠道定位', 'pf_1'),
+  seededSession('TikTok 新素材 CTR 下滑分析', 'pf_2'),
+  seededSession('上周留存异动复盘', HISTORY_FOLDER_ID, true)
+])
 const currentSessionId = ref(sessions[0].id)
+
+/* ---------- 会话归类 / 项目文件夹 / 归档 ---------- */
+const projectFolders = reactive([
+  { id: 'pf_1', name: 'IAA 变现分析' },
+  { id: 'pf_2', name: '渠道投放复盘' }
+])
+let folderSeq = 2
+const collapsedFolders = reactive({}) // folderId -> 是否折叠
+const archiveOpen = ref(false)
+const archivedSessions = computed(() => sessions.filter((s) => s.archived))
+
+const allFolders = computed(() => [
+  ...projectFolders.map((f) => ({ id: f.id, name: f.name, custom: true })),
+  { id: HISTORY_FOLDER_ID, name: '历史会话记录', custom: false },
+  { id: SCHEDULED_FOLDER_ID, name: '定时分析记录', custom: false }
+])
+
+function folderIcon(id) {
+  if (id === HISTORY_FOLDER_ID) return '🗂'
+  if (id === SCHEDULED_FOLDER_ID) return '⏱'
+  return '📁'
+}
+
+function folderSessions(fid) {
+  return sessions.filter((s) => !s.archived && (s.folderId || HISTORY_FOLDER_ID) === fid)
+}
+
+function folderCount(fid) {
+  if (fid === SCHEDULED_FOLDER_ID) return taskOutputs.length
+  return folderSessions(fid).length
+}
+
+function toggleFolder(id) {
+  collapsedFolders[id] = !collapsedFolders[id]
+}
+
+/* 默认分类（历史会话记录 / 定时分析记录）常驻展开，不参与收纳 */
+function isFolderExpanded(f) {
+  return !f.custom || !collapsedFolders[f.id]
+}
+
+/* 右键菜单 */
+const contextMenu = reactive({ visible: false, x: 0, y: 0, sessionId: null })
+const ctxSubOpen = ref(false)
+const ctxSession = computed(() => sessions.find((s) => s.id === contextMenu.sessionId) || null)
+const ctxSessionTitle = computed(() => ctxSession.value?.title || '')
+const ctxSessionFolder = computed(() => ctxSession.value?.folderId || HISTORY_FOLDER_ID)
+
+function openContextMenu(e, s) {
+  contextMenu.sessionId = s.id
+  contextMenu.x = Math.min(e.clientX, window.innerWidth - 220)
+  contextMenu.y = Math.min(e.clientY, window.innerHeight - 220)
+  contextMenu.visible = true
+  ctxSubOpen.value = false
+}
+
+function closeContextMenu() {
+  contextMenu.visible = false
+  ctxSubOpen.value = false
+}
+
+/* 文件夹弹窗 */
+const folderModal = reactive({
+  visible: false,
+  mode: 'create', // 'create' | 'rename'
+  name: '',
+  folderId: null,
+  targetSessionId: null
+})
+const folderModalInput = ref(null)
+
+function openCreateFolder(targetSessionId = null) {
+  closeContextMenu()
+  folderModal.mode = 'create'
+  folderModal.name = ''
+  folderModal.folderId = null
+  folderModal.targetSessionId = typeof targetSessionId === 'string' ? targetSessionId : null
+  folderModal.visible = true
+  nextTick(() => folderModalInput.value?.focus())
+}
+
+function openRenameFolder(f) {
+  closeContextMenu()
+  folderModal.mode = 'rename'
+  folderModal.name = f.name
+  folderModal.folderId = f.id
+  folderModal.targetSessionId = null
+  folderModal.visible = true
+  nextTick(() => folderModalInput.value?.focus())
+}
+
+function closeFolderModal() {
+  folderModal.visible = false
+}
+
+function submitFolderModal() {
+  const name = folderModal.name.trim()
+  if (!name) return
+  if (folderModal.mode === 'create') {
+    if (allFolders.value.some((f) => f.name === name)) {
+      message.warning('已存在同名文件夹')
+      return
+    }
+    const f = { id: 'pf_' + (++folderSeq), name }
+    projectFolders.push(f)
+    if (folderModal.targetSessionId) {
+      const s = sessions.find((x) => x.id === folderModal.targetSessionId)
+      if (s) {
+        s.folderId = f.id
+        s.archived = false
+      }
+    }
+    collapsedFolders[f.id] = false
+    message.success(`已创建项目文件夹「${name}」`)
+  } else {
+    const f = projectFolders.find((x) => x.id === folderModal.folderId)
+    if (f) {
+      f.name = name
+      message.success('文件夹已重命名')
+    }
+  }
+  closeFolderModal()
+}
+
+function deleteFolder(id) {
+  const idx = projectFolders.findIndex((f) => f.id === id)
+  if (idx === -1) return
+  sessions.forEach((s) => {
+    if (s.folderId === id) s.folderId = HISTORY_FOLDER_ID
+  })
+  projectFolders.splice(idx, 1)
+  delete collapsedFolders[id]
+  message.success('文件夹已删除，其中会话已回到历史会话记录')
+}
+
+/* 归类 / 归档 */
+function classifySession(folderId) {
+  const s = ctxSession.value
+  if (!s) return closeContextMenu()
+  s.folderId = folderId
+  s.archived = false
+  collapsedFolders[folderId] = false
+  const name = folderId === HISTORY_FOLDER_ID
+    ? '历史会话记录'
+    : (projectFolders.find((f) => f.id === folderId)?.name || '项目文件夹')
+  message.success(`已归类到「${name}」`)
+  closeContextMenu()
+}
+
+function archiveSession() {
+  const s = ctxSession.value
+  if (!s) return closeContextMenu()
+  s.archived = true
+  message.success('已归档，用户端列表隐藏，AI Agent 后台仍可检索')
+  if (currentSessionId.value === s.id) {
+    const next = sessions.find((x) => !x.archived)
+    if (next) {
+      currentSessionId.value = next.id
+    } else {
+      const fresh = createSession()
+      sessions.unshift(fresh)
+      currentSessionId.value = fresh.id
+    }
+    activeView.value = 'chat'
+    nextTick(() => { renderCharts(); scrollToBottom() })
+  }
+  closeContextMenu()
+}
+
+function restoreSession(s) {
+  s.archived = false
+  message.success('已恢复为活跃会话')
+}
+
+function renameFromContext() {
+  const s = ctxSession.value
+  closeContextMenu()
+  if (s) openRename(s)
+}
 const inputText = ref('')
 const loading = ref(false)
 const beautifying = ref(false)
@@ -2156,21 +2527,17 @@ function submitFeedback(msg) {
   message.success('反馈已提交，感谢你的建议')
 }
 
-/* ---------- 离开会话评分（三维 10 分制） ---------- */
-const router = useRouter()
-const RATING_SNOOZE_KEY = 'ai-chat-rating-snooze-date'
-
+/* ---------- 会话评价（三维星级，由会话项 ⭐ 按钮手动触发） ---------- */
 const ratingVisible = ref(false)
 const ratingStep = ref('score') // score | thanks
 const ratingStepEnteredAt = ref(0)
+const ratingTargetId = ref(null)
 /* 三个维度均为 1~5 星，10 分制换算由服务端按 4/4/2 权重处理 */
 const ratingForm = ref({ accuracy: 0, rationality: 0, conciseness: 0 })
 const ratingReasons = ref([])
 const ratingReasonOptions = ['数据错误', '逻辑不通', '没定位到问题', '图表不直观', '其他']
 const ratingComment = ref('')
 const lastRatingTotal = ref(0)
-let pendingLeaveAction = null
-let pendingRoutePath = null
 
 /* 三维度星级评价 */
 const ratingDims = [
@@ -2191,40 +2558,20 @@ const ratingTotal = computed(() =>
   ratingForm.value.accuracy + ratingForm.value.rationality + ratingForm.value.conciseness
 )
 
-function todayStr() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-/* 是否需要弹评分：当前会话至少有一条用户输入、且本会话未评过 */
-function shouldShowRating() {
-  const sess = currentSession.value
-  if (!sess) return false
-  const hasUserInput = (sess.messages || []).some(m => m.role === 'user')
-  if (!hasUserInput) return false
-  if (sess.rating) return false
-  return true
-}
-
-/* 离开动作统一入口：需要评价则暂存动作并弹框，否则直接放行 */
-function guardLeave(action) {
-  if (shouldShowRating()) {
-    pendingLeaveAction = action
-    openRating()
-  } else {
-    action()
+/* 由会话项 ⭐ 按钮触发评价 */
+function rateSession(s) {
+  if (!s) return
+  if (!(s.messages || []).some(m => m.role === 'user')) {
+    message.warning('该会话暂无对话内容，无法评价')
+    return
   }
-}
-
-/* 路由离开 AI-Chat 同样拦截（关闭标签页/刷新无法弹自定义框，不处理） */
-onBeforeRouteLeave((to) => {
-  if (shouldShowRating()) {
-    pendingRoutePath = to.fullPath
-    openRating()
-    return false
+  if (s.rating) {
+    message.info('该会话已评价过')
+    return
   }
-  return true
-})
+  ratingTargetId.value = s.id
+  openRating()
+}
 
 function openRating() {
   ratingForm.value = { accuracy: 0, rationality: 0, conciseness: 0 }
@@ -2245,8 +2592,9 @@ function submitScores() {
   const f = ratingForm.value
   const total = ratingTotal.value
   lastRatingTotal.value = total
+  const target = sessions.find(s => s.id === ratingTargetId.value) || currentSession.value
   const record = {
-    sessionId: currentSessionId.value,
+    sessionId: target ? target.id : currentSessionId.value,
     accuracyStars: f.accuracy,     // 数据准确性 1~5 星
     rationalityStars: f.rationality, // 分析逻辑与问题定位 1~5 星
     concisenessStars: f.conciseness, // 简洁直观 1~5 星
@@ -2255,33 +2603,17 @@ function submitScores() {
     comment: ratingComment.value.trim(),
     time: new Date().toISOString()
   }
-  if (currentSession.value) currentSession.value.rating = record
+  if (target) target.rating = record
   // mock：会话级评分采集（10 分制由服务端按 4/4/2 权重换算）
   console.log('[session-rating]', record)
   ratingStep.value = 'thanks'
   ratingStepEnteredAt.value = performance.now()
 }
 
-/* 稍后/×：关闭弹框，继续原离开动作（不设频控，下次切换仍会提示） */
-function snoozeAndLeave() {
+/* 取消/完成/×：仅关闭弹框 */
+function closeRating() {
+  if (ratingStep.value === 'thanks' && isFreshStepClick()) return
   ratingVisible.value = false
-  continueLeave()
-}
-
-/* 完成评价：继续原离开动作（防同一次点击手势穿透误触发） */
-function finishRating() {
-  if (isFreshStepClick()) return
-  ratingVisible.value = false
-  continueLeave()
-}
-
-function continueLeave() {
-  const action = pendingLeaveAction
-  pendingLeaveAction = null
-  const routePath = pendingRoutePath
-  pendingRoutePath = null
-  if (action) action()
-  else if (routePath) router.push(routePath)
 }
 
 /* ---------- 交互方法 ---------- */
@@ -2290,23 +2622,19 @@ function toggleSidebar() {
 }
 
 function newChat() {
-  guardLeave(() => {
-    const s = createSession()
-    sessions.unshift(s)
-    currentSessionId.value = s.id
-    inputText.value = ''
-    loading.value = false
-    activeView.value = 'chat'
-  })
+  const s = createSession()
+  sessions.unshift(s)
+  currentSessionId.value = s.id
+  inputText.value = ''
+  loading.value = false
+  activeView.value = 'chat'
 }
 
 function selectSession(id) {
-  guardLeave(() => {
-    currentSessionId.value = id
-    loading.value = false
-    activeView.value = 'chat'
-    nextTick(() => { renderCharts(); scrollToBottom() })
-  })
+  currentSessionId.value = id
+  loading.value = false
+  activeView.value = 'chat'
+  nextTick(() => { renderCharts(); scrollToBottom() })
 }
 
 const renameTargetId = ref(null)
@@ -2594,10 +2922,12 @@ function handleResize() {
 
 onMounted(() => {
   window.addEventListener('resize', handleResize)
+  document.addEventListener('click', closeContextMenu)
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
+  document.removeEventListener('click', closeContextMenu)
   chartInstances.forEach((inst) => inst.dispose())
   chartInstances.clear()
   chartOptionMap.clear()
@@ -2611,10 +2941,32 @@ const markerList = [
   { element: '新对话按钮', marker: 'btn-new-chat', desc: '新建空白会话，重置为欢迎状态' },
   { element: '定时任务按钮', marker: 'btn-scheduled-task', desc: '打开定时任务管理入口（定时执行分析任务）' },
   { element: '常看问题菜单', marker: 'menu-common-questions', desc: '展开/收起常看问题列表' },
-  { element: '历史记录分组', marker: 'history-group', desc: '历史会话列表区域' },
-  { element: '单条历史会话', marker: 'history-item-{id}', desc: '点击切换会话；hover 显示编辑/删除按钮' },
+  { element: '会话分组区域', marker: 'session-folder-groups', desc: '上方为项目文件夹，下方为默认分类（历史会话记录/定时分析记录）及已归档' },
+  { element: '新建文件夹图标', marker: 'btn-create-folder', desc: '「项目」标题右侧的加号图标，点击创建自定义项目文件夹' },
+  { element: '默认分类分隔标题', marker: 'default-folder-divider', desc: '项目文件夹与默认分类之间的「默认分类」标题' },
+  { element: '文件夹分组头', marker: 'folder-{folderId}', desc: '项目文件夹可点击展开/收起；默认分类（历史会话记录/定时分析记录）常驻展开，随侧栏滚动查看' },
+  { element: '文件夹折叠头', marker: 'folder-head-{folderId}', desc: '项目文件夹点击切换收纳状态；默认分类不显示折叠箭头，不可收纳' },
+  { element: '文件夹重命名', marker: 'folder-rename-{folderId}', desc: 'hover 自定义文件夹头出现，点击重命名项目文件夹' },
+  { element: '文件夹删除', marker: 'folder-delete-{folderId}', desc: '删除项目文件夹，其中会话回到历史会话记录' },
+  { element: '历史记录分组', marker: 'history-group-{folderId}', desc: '分组内的会话列表（历史会话记录或自定义项目文件夹）' },
+  { element: '单条历史会话', marker: 'history-item-{id}', desc: '点击切换会话；hover 显示评价/编辑/删除按钮；右键弹出归类/归档菜单' },
   { element: '重命名按钮', marker: 'history-item-edit-{id}', desc: 'hover 出现；点击进入 inline 重命名输入框' },
   { element: '重命名输入框', marker: 'history-item-rename-input-{id}', desc: '回车/失焦确认；ESC 取消' },
+  { element: '会话右键菜单', marker: 'session-context-menu', desc: '右键单条会话弹出：归类到文件夹、归档、重命名' },
+  { element: '归类到子菜单', marker: 'context-classify-folder-list', desc: '列出历史会话记录与全部自定义项目文件夹，点击将当前会话归类过去' },
+  { element: '归类到历史会话记录', marker: 'context-classify-history', desc: '将当前会话归回默认历史会话记录分组' },
+  { element: '归类到项目文件夹', marker: 'context-classify-{folderId}', desc: '将当前会话收纳至指定项目文件夹' },
+  { element: '新建项目文件夹并归类', marker: 'context-new-folder', desc: '在右键菜单中直接创建项目文件夹，并将会话归入该文件夹' },
+  { element: '归档会话', marker: 'context-archive', desc: '标记会话为归档：用户端活跃列表隐藏，AI Agent 后台仍可检索' },
+  { element: '右键重命名', marker: 'context-rename', desc: '通过右键菜单重命名当前会话' },
+  { element: '已归档分组', marker: 'archive-group', desc: '折叠展示已归档会话（默认收起，仅后台可见）' },
+  { element: '已归档列表', marker: 'archive-list', desc: '展开后展示归档会话，可恢复到活跃列表' },
+  { element: '归档会话项', marker: 'archive-item-{id}', desc: '点击可查看归档会话内容' },
+  { element: '恢复归档会话', marker: 'archive-restore-{id}', desc: '将归档会话恢复为活跃状态' },
+  { element: '文件夹弹窗', marker: 'folder-modal', desc: '新建/重命名项目文件夹弹窗，点击遮罩关闭' },
+  { element: '文件夹名称输入框', marker: 'folder-modal-input', desc: '输入项目文件夹名称，最多 20 字；回车确认、ESC 取消' },
+  { element: '文件夹弹窗取消', marker: 'folder-modal-cancel', desc: '关闭弹窗不保存' },
+  { element: '文件夹弹窗确定', marker: 'folder-modal-confirm', desc: '名称为空时禁用；创建或重命名项目文件夹' },
   { element: '侧边栏用户信息', marker: 'sidebar-user-info', desc: '当前登录用户账号信息' },
   { element: '输入区顶部工具栏', marker: 'input-toolbar-top', desc: '输入框上方的辅助功能工具栏' },
   { element: '推荐示例按钮', marker: 'btn-recommend-examples', desc: '输入框上方工具栏入口，点击展开/收起上滑推荐示例面板' },
@@ -2649,16 +3001,17 @@ const markerList = [
   { element: '反馈补充说明', marker: 'msg-feedback-comment', desc: '填写不满意的部分及期望的回答，选填，最多 300 字' },
   { element: '反馈清空', marker: 'msg-feedback-clear', desc: '清空已选理由与补充说明' },
   { element: '反馈确定', marker: 'msg-feedback-confirm', desc: '提交本条回答的差评反馈，提交后点踩图标高亮' },
-  { element: '离开评分弹框', marker: 'rating-modal', desc: '新对话/切换会话/路由离开且本会话有消息时弹出的会话级评分框' },
+  { element: '会话评价入口', marker: 'history-item-rate-{sessionId}', desc: '会话项悬浮显示星形图标按钮，点击打开该会话的评价弹框（无对话内容或已评价过时给出提示）' },
+  { element: '会话评价弹框', marker: 'rating-modal', desc: '由会话项星形按钮手动触发的会话级评分框，切换会话/新对话/切菜单不再自动弹出' },
   { element: '星级打分层', marker: 'rating-step-score', desc: '三维度各 1~5 星评价（准确性/逻辑与定位/简洁直观），原始总分满分 15，服务端可折算 10 分制' },
   { element: '评分维度行', marker: 'rating-dim-{accuracy/rationality/conciseness}', desc: '展示维度名称与说明，右侧为该维度的星级评分组件' },
   { element: '维度星级', marker: 'rating-stars-{accuracy/rationality/conciseness}', desc: '对应维度的 1~5 星点选，三项均打星后才可提交' },
   { element: '实时总分', marker: 'rating-step-score', desc: '星级下方实时展示三维度星数之和（X / 15 分）' },
   { element: '问题原因多选', marker: 'rating-reasons', desc: '备注上方的问题原因复选框（数据错误/逻辑不通/没定位到问题/图表不直观/其他），选填可多选' },
   { element: '评分备注', marker: 'rating-comment', desc: '用户自定义补充说明或具体问题（选填，最多 300 字）' },
-  { element: '稍后评价', marker: 'rating-later', desc: '当天不再弹出评分框，并继续原本的离开动作' },
+  { element: '取消', marker: 'rating-cancel', desc: '关闭评分弹框，不保存本次评分' },
   { element: '提交评分', marker: 'rating-submit', desc: '三个维度均已打星后可提交，保存星级、问题原因与备注后进入感谢页' },
-  { element: '评分完成', marker: 'rating-finish', desc: '感谢页展示本次 X / 15 分，点击完成关闭弹框并继续原本的离开动作' },
+  { element: '评分完成', marker: 'rating-finish', desc: '感谢页展示本次 X / 15 分，点击完成关闭弹框' },
   { element: '输入操作区', marker: 'chat-input-area', desc: '底部输入与发送区域' },
   { element: '多行输入框', marker: 'chat-input', desc: '问题输入框，支持回车发送' },
   { element: '文件上传按钮', marker: 'btn-upload', desc: '支持 png/jpg/csv/xls/xlsx；也可拖拽文件到输入区' },
@@ -2740,9 +3093,42 @@ const markerList = [
 }
 .cq-item:hover { background: #f5faff; color: #1677ff; }
 
-.history-section { display: flex; flex-direction: column; gap: 4px; }
-.history-title { font-size: 13px; font-weight: 600; color: #1f2937; padding: 0 4px; }
-.history-group-label { font-size: 12px; color: #9ca3af; padding: 0 4px; }
+/* ===== 会话分组 / 项目文件夹 ===== */
+.folder-groups { display: flex; flex-direction: column; gap: 8px; }
+.folders-topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.folders-title { font-size: 13px; font-weight: 600; color: #1f2937; }
+.folders-subtitle {
+  font-size: 12px; color: #9ca3af; padding: 8px 4px 2px;
+  border-top: 1px solid #f0f2f5; margin-top: 2px;
+}
+.folder-add-icon {
+  width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px; font-size: 15px; line-height: 1; color: #9ca3af; cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.folder-add-icon:hover { background: #f0f2f5; color: #1677ff; }
+.folder-group { display: flex; flex-direction: column; gap: 2px; }
+.folder-head { display: flex; align-items: center; gap: 5px; padding: 6px; border-radius: 6px; cursor: pointer; user-select: none; }
+.folder-head:hover { background: #f5faff; }
+.folder-head.static-head { cursor: default; }
+.folder-head.static-head:hover { background: transparent; }
+.folder-arrow { font-size: 11px; color: #9ca3af; transition: transform 0.2s; }
+.folder-arrow.open { transform: rotate(90deg); }
+.folder-icon { font-size: 12px; }
+.folder-name { flex: 1; font-size: 13px; font-weight: 600; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-count { font-size: 11px; color: #9ca3af; background: #f3f4f6; border-radius: 8px; padding: 0 6px; line-height: 16px; }
+.folder-actions { display: none; align-items: center; gap: 2px; }
+.folder-head:hover .folder-actions { display: inline-flex; }
+.fa-btn { width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 4px; font-size: 12px; color: #9ca3af; cursor: pointer; }
+.fa-btn:hover { background: #e6f0ff; color: #1677ff; }
+.fa-btn.danger:hover { background: #fee; color: #ef4444; }
+.folder-empty { padding: 6px 10px; font-size: 12px; color: #b0b7c3; }
+.archive-group { margin-top: 4px; padding-top: 8px; border-top: 1px solid #f0f2f5; }
+.archive-tip { font-size: 10px; color: #b0b7c3; border: 1px solid #eceef2; border-radius: 4px; padding: 0 4px; }
+.history-item.archived { color: #8c93a1; background: #fafbfc; }
+.hi-actions.always { display: flex; }
+.hi-restore { width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 4px; font-size: 13px; color: #9ca3af; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.hi-restore:hover { background: #e6f0ff; color: #1677ff; }
 .history-list { display: flex; flex-direction: column; gap: 2px; }
 .history-item {
   display: flex; align-items: center; justify-content: space-between;
@@ -2758,16 +3144,17 @@ const markerList = [
 .hi-actions { display: none; align-items: center; gap: 4px; margin-left: 4px; flex-shrink: 0; }
 .history-item:hover .hi-actions { display: flex; }
 .history-item.active .hi-actions { display: flex; }
-.hi-edit, .hi-del {
+.hi-edit, .hi-del, .hi-rate {
   width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 4px;
   font-size: 13px; cursor: pointer; transition: background 0.15s, color 0.15s;
   color: #9ca3af;
 }
+.hi-rate { font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.hi-rate:hover { background: #fffbe6; color: #faad14; }
 .hi-edit:hover { background: #e6f0ff; color: #1677ff; }
 .hi-del:hover { background: #fee; color: #ef4444; }
 
 /* 定时任务输出记录分组 */
-.task-section { margin-top: 4px; padding-top: 10px; border-top: 1px solid #f0f2f5; }
 .history-item.task-item .hi-icon { color: #1677ff; }
 .history-item.task-item:hover .hi-icon { color: #4096ff; }
 .history-item.task-item.failed { color: #8b4e00; background: #fff7e6; }
@@ -3177,7 +3564,7 @@ const markerList = [
 
 /* 反馈浮层（popover 内容 teleport 到 body，样式见文件末尾非 scoped 块） */
 
-/* ===== 离开评分弹框 ===== */
+/* ===== 会话评价弹框 ===== */
 .rt-header { margin-bottom: 18px; }
 .rt-title { font-size: 16px; font-weight: 600; color: #1f2937; }
 .rt-subtitle { margin-top: 4px; font-size: 12px; color: #9ca3af; }
@@ -3685,6 +4072,63 @@ const markerList = [
 }
 .marker-table th { background: #f0f2f5; color: #374151; }
 .marker-table td { color: #6b7280; }
+
+/* ===== 会话右键菜单 ===== */
+.ctx-menu {
+  position: fixed; z-index: 3000; min-width: 180px;
+  background: #fff; border: 1px solid #eceef2; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); padding: 4px;
+}
+.ctx-title {
+  padding: 6px 10px; font-size: 12px; color: #9ca3af;
+  border-bottom: 1px solid #f3f4f6; margin-bottom: 4px;
+  max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ctx-item {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 10px; border-radius: 5px; font-size: 13px; color: #374151; cursor: pointer;
+}
+.ctx-item:hover { background: #f5f9ff; color: #1677ff; }
+.ctx-arrow { font-size: 11px; color: #9ca3af; margin-left: 12px; }
+.ctx-divider { height: 1px; background: #f3f4f6; margin: 4px 2px; }
+.ctx-submenu {
+  position: absolute; left: calc(100% + 2px); top: -4px; min-width: 168px;
+  background: #fff; border: 1px solid #eceef2; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); padding: 4px;
+}
+.ctx-sub-item {
+  padding: 7px 10px; border-radius: 5px; font-size: 13px; color: #374151;
+  cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ctx-sub-item:hover { background: #f5f9ff; color: #1677ff; }
+.ctx-sub-item.current { color: #1677ff; background: #eef5ff; }
+.ctx-sub-item.new-folder { color: #1677ff; }
+
+/* ===== 文件夹弹窗 ===== */
+.folder-modal-mask {
+  position: fixed; inset: 0; z-index: 3100;
+  background: rgba(15, 23, 42, 0.35);
+  display: flex; align-items: center; justify-content: center;
+}
+.folder-modal {
+  width: 360px; background: #fff; border-radius: 10px; padding: 18px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2);
+}
+.fm-title { font-size: 15px; font-weight: 600; color: #1f2937; margin-bottom: 12px; }
+.fm-input {
+  width: 100%; box-sizing: border-box; padding: 8px 10px;
+  border: 1px solid #e5e7eb; border-radius: 6px; font-size: 13px; outline: none;
+}
+.fm-input:focus { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.12); }
+.fm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.fm-btn {
+  padding: 6px 16px; border-radius: 6px; border: 1px solid #e5e7eb;
+  background: #fff; color: #4b5563; font-size: 13px; cursor: pointer;
+}
+.fm-btn:hover { border-color: #1677ff; color: #1677ff; }
+.fm-btn.primary { background: #1677ff; border-color: #1677ff; color: #fff; }
+.fm-btn.primary:hover:not(:disabled) { background: #4096ff; border-color: #4096ff; }
+.fm-btn.primary:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>
 
 <!-- 反馈提交浮层（a-popover 内容渲染在 body 下，需非 scoped 样式） -->

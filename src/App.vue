@@ -71,7 +71,8 @@ onMounted(() => {
   flex: 1;
   margin-left: 240px;
   padding: 24px;
-  overflow-y: auto;
+  /* 不在此建立滚动容器，交给页面整体滚动，保证报表筛选栏 position: sticky 生效 */
+  overflow: visible;
 }
 
 .annotation-panel {

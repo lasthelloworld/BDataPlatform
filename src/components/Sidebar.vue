@@ -50,6 +50,12 @@
         >
           <span>Local Ad Performance</span>
         </a-menu-item>
+        <a-menu-item
+          key="bi-report-demo"
+          data-marker="侧边栏菜单-BI报表交互规范Demo"
+        >
+          <span>BI 报表规范 Demo</span>
+        </a-menu-item>
       </a-sub-menu>
 
       <a-sub-menu key="ai-analyses" data-marker="侧边栏菜单-AI Analyses">

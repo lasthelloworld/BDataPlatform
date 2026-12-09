@@ -1,60 +1,10 @@
 <template>
   <div class="ev-page">
-    <!-- 左侧：组织树（产品组→品类→主题域） -->
-    <div class="ev-left">
-      <div class="ev-left-header">事件组织</div>
-      <div class="ev-left-toolbar">
-        <a-button
-          type="primary"
-          size="small"
-          :disabled="!canAddDomain"
-          @click="addDomainBtn"
-          data-marker="元事件-组织树-新增主题域-选中品类节点后新增主题域"
-        >+ 新增主题域</a-button>
-        <a-input-search
-          v-model:value="treeSearch"
-          placeholder="搜索节点"
-          size="small"
-          style="flex: 1"
-          data-marker="元事件-组织树-节点搜索-按名称模糊匹配"
-          allow-clear
-        />
-      </div>
-      <div class="ev-tree-wrap">
-        <a-tree
-          v-model:selectedKeys="treeSelectedKeys"
-          v-model:expandedKeys="treeExpandedKeys"
-          :tree-data="filteredTreeData"
-          class="ev-tree"
-          data-marker="元事件-组织树-产品组→品类→主题域，点击节点联动右侧事件列表"
-          @select="onTreeSelect"
-        >
-          <template #title="nodeData">
-            <a-dropdown :trigger="['contextmenu']">
-              <span class="tree-node" :class="{ active: treeSelectedKeys.includes(nodeData.key) }">
-                <span class="tree-icon">{{ iconMap[nodeData.type] || '📄' }}</span>
-                <span class="tree-title">{{ nodeData.title }}</span>
-              </span>
-              <template #overlay>
-                <a-menu @click="(e) => onContextMenuClick(e.key, nodeData)">
-                  <a-menu-item key="edit" :disabled="nodeData.type !== 'domain'">编辑</a-menu-item>
-                  <a-menu-item key="delete" :disabled="nodeData.type !== 'domain'">删除</a-menu-item>
-                </a-menu>
-              </template>
-            </a-dropdown>
-          </template>
-        </a-tree>
-      </div>
-      <div class="ev-left-note">
-        【备注】产品组/品类由库表同步，仅可查询；主题域可在品类下新增/编辑/删除，事件挂载到主题域末级节点下。
-      </div>
-    </div>
-
-    <!-- 右侧：事件列表 -->
+    <!-- 事件列表（左侧结构树由页面级公共树提供，选中主题域时由 domainKeys 过滤） -->
     <div class="ev-right">
       <div class="ev-right-header">
         <span class="page-title">元事件列表</span>
-        <span class="breadcrumb" v-if="selectedNode">{{ nodePath }}</span>
+        <span class="breadcrumb" v-if="domainKeys.length">已按主题域过滤</span>
       </div>
 
       <!-- 筛选栏 -->
@@ -79,14 +29,24 @@
           <a-select-option v-for="bt in businessTypeOptions" :key="bt.value" :value="bt.value">{{ bt.label }}</a-select-option>
         </a-select>
         <a-select
-          v-model:value="productFilter"
-          mode="multiple"
-          placeholder="产品筛选"
-          style="width: 260px"
-          data-marker="元事件-产品筛选多选-按产品过滤事件列表"
+          v-if="props.standard"
+          v-model:value="verProduct"
+          placeholder="按产品定位版本"
+          style="width: 160px"
+          data-marker="元事件-产品版本定位筛选-选择产品后可级联选择产品版本，列表只展示该产品该版本下生效的事件"
           allow-clear
         >
-          <a-select-option v-for="p in productList" :key="p.id" :value="p.id">{{ p.name }}</a-select-option>
+          <a-select-option v-for="o in verProductOptions" :key="o.value" :value="o.value">{{ o.label }}</a-select-option>
+        </a-select>
+        <a-select
+          v-if="props.standard && verProduct"
+          v-model:value="verVersion"
+          placeholder="产品版本"
+          style="width: 130px"
+          data-marker="元事件-版本筛选-选中版本后列表只展示该版本下生效的事件集合"
+          allow-clear
+        >
+          <a-select-option v-for="v in verVersionOptions" :key="v" :value="v">{{ v }}</a-select-option>
         </a-select>
         <a-input-search
           v-model:value="searchText"
@@ -96,13 +56,7 @@
           allow-clear
         />
         <div style="flex: 1"></div>
-        <a-button @click="openImportModal" data-marker="元事件-导入事件按钮-通过 Excel 文件导入事件，关联事件属性与编码集一并导入">
-          导入事件
-        </a-button>
-        <a-button @click="openExportModal" data-marker="元事件-导出事件按钮-按产品组/品类/事件类型导出事件点位 CSV（Excel 可打开）">
-          导出事件
-        </a-button>
-        <a-button type="primary" @click="openCreateDrawer" data-marker="元事件-新建事件按钮-创建一个新的元事件">
+        <a-button type="primary" @click="openCreateDrawer" data-marker="元事件-新建事件按钮-新建事件并指定影响产品与生效起始版本">
           + 新建事件
         </a-button>
       </div>
@@ -133,22 +87,50 @@
             {{ getDomainTitle(record.domain) }}
           </template>
           <template v-else-if="column.key === 'products'">
-            <a-tag v-for="pid in (record.products || [])" :key="pid" color="default">{{ getProductName(pid) }}</a-tag>
+            <a-tag v-for="pid in (record.refProducts || [])" :key="pid" color="default">{{ getProductName(pid) }}</a-tag>
+            <span v-if="!(record.refProducts || []).length">—</span>
+          </template>
+          <template v-else-if="column.key === 'refVersions'">
+            <div v-for="(tag, i) in refVersionTags(record.refRanges)" :key="i" class="rv-item">
+              <span class="rv-prod">{{ tag.product }}</span>
+              <span class="rv-range">{{ tag.text }}</span>
+            </div>
+            <span v-if="!refVersionTags(record.refRanges).length">—</span>
           </template>
           <template v-else-if="column.key === 'isAppEvent'">
             <a-tag :color="record.isAppEvent ? 'green' : 'default'">{{ record.isAppEvent ? '是' : '否' }}</a-tag>
           </template>
-          <template v-else-if="column.key === 'status'">
-            <a-tag :color="record.status === 'published' ? 'green' : 'orange'">{{ record.status === 'published' ? '已发布' : '草稿' }}</a-tag>
+          <template v-else-if="column.key === 'refStatus'">
+            <a-tag v-if="isRefEmpty(record.refRanges)" color="default">未引用</a-tag>
+            <a-tag v-else-if="isRefStopped(record.refRanges)" color="red">已停用</a-tag>
+            <a-tag v-else color="green">生效中</a-tag>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="openEditDrawer(record)" :data-marker="'元事件-编辑事件-' + record.eventId">编辑</a-button>
-            <a-tooltip v-if="record.type === 'common'" title="通用事件为系统初始化点位，不允许删除">
-              <a-button type="link" size="small" danger disabled>删除</a-button>
-            </a-tooltip>
-            <a-popconfirm v-else title="确认删除该事件？" @confirm="deleteEvent(record.id)">
-              <a-button type="link" size="small" danger :data-marker="'元事件-删除事件-' + record.eventId">删除</a-button>
-            </a-popconfirm>
+            <template v-if="props.standard">
+              <!-- 契约层 -->
+              <a-button type="link" size="small" @click="openHistory(record)" :data-marker="'元事件-变更记录拉链表-' + record.eventId">变更记录</a-button>
+              <a-button type="link" size="small" @click="openSnapModal(record)" :data-marker="'元事件-编辑快照-' + record.eventId">编辑</a-button>
+              <template v-if="!isRefEmpty(record.refRanges)">
+                <a-button v-if="isRefStopped(record.refRanges)" type="link" size="small" @click="openEnableModal(record)" :data-marker="'元事件-启用引用-' + record.eventId">启用</a-button>
+                <a-button v-else type="link" size="small" danger @click="openStopModal(record)" :data-marker="'元事件-移除引用-' + record.eventId">移除</a-button>
+              </template>
+              <a-popconfirm
+                v-else
+                title="该事件未在任何产品上生效，确认从品类点位中彻底删除？"
+                @confirm="deleteEvent(record.id)"
+              >
+                <a-button type="link" size="small" danger :data-marker="'元事件-彻底删除-' + record.eventId">删除</a-button>
+              </a-popconfirm>
+            </template>
+            <template v-else>
+              <a-button type="link" size="small" @click="openEditDrawer(record)" :data-marker="'元事件-编辑事件-' + record.eventId">编辑</a-button>
+              <a-tooltip v-if="record.type === 'common'" title="通用事件为系统初始化点位，不允许删除">
+                <a-button type="link" size="small" danger disabled>删除</a-button>
+              </a-tooltip>
+              <a-popconfirm v-else title="确认从品类事件库删除该事件？" @confirm="deleteEvent(record.id)">
+                <a-button type="link" size="small" danger :data-marker="'元事件-删除事件-' + record.eventId">删除</a-button>
+              </a-popconfirm>
+            </template>
           </template>
         </template>
       </a-table>
@@ -211,22 +193,6 @@
                 />
               </a-form-item>
             </a-col>
-            <a-col :span="12">
-              <a-form-item label="所属产品" required>
-                <a-tree-select
-                  v-model:value="form.products"
-                  :tree-data="productTreeData"
-                  :field-names="{ value: 'value', label: 'title', children: 'children' }"
-                  tree-checkable
-                  multiple
-                  show-search
-                  tree-default-expand-all
-                  placeholder="勾选品类可全选下级产品"
-                  data-marker="元事件-所属产品多选-支持勾选品类全选下级产品"
-                  style="width: 100%"
-                />
-              </a-form-item>
-            </a-col>
           </a-row>
           <a-row :gutter="16">
             <a-col :span="12">
@@ -238,22 +204,6 @@
                   data-marker="元事件-业务类型选择-IAP/IAA/网赚"
                   allow-clear
                 />
-              </a-form-item>
-            </a-col>
-            <!-- 产品版本（先隐藏） -->
-            <a-col v-if="false" :span="12">
-              <a-form-item v-if="form.type === 'custom'" label="产品版本" required>
-                <a-select
-                  v-model:value="form.productVersion"
-                  :options="versionOptions"
-                  :placeholder="form.products.length ? '请选择产品版本' : '请先选择所属产品'"
-                  :disabled="!form.products.length"
-                  data-marker="元事件-产品版本下拉-按所选产品版本选择，自定义事件必填"
-                  allow-clear
-                />
-              </a-form-item>
-              <a-form-item v-else label="产品版本">
-                <a-input value="—" disabled placeholder="通用事件无需版本" />
               </a-form-item>
             </a-col>
             <a-col :span="12">
@@ -273,7 +223,24 @@
         </a-form>
       </div>
 
-      <!-- 2. 事件属性绑定 -->
+      <!-- 本次生效范围：逐产品勾选 + 指定起始版本，不倒填历史版本 -->
+      <div class="ev-drawer-section">
+        <div class="section-title">本次生效范围</div>
+        <a-form layout="vertical">
+          <ProductVersionTable
+            :products="formProductOptions"
+            :value="createRangesMap"
+            @update:value="(out) => applyRangeMap(createRangesMap, out)"
+          />
+          <a-form-item label="变更备注" style="margin-top: 12px">
+            <a-input
+              v-model:value="createRemark"
+              placeholder="如：v1.3.0 新增新用户流程事件"
+              data-marker="元事件-新建事件-变更备注-用于版本变更追溯"
+            />
+          </a-form-item>
+        </a-form>
+      </div>
       <div class="ev-drawer-section">
         <div class="section-title">
           事件属性绑定
@@ -297,59 +264,277 @@
               <a-tag :color="dataTypeColor[record.dataType]">{{ record.dataType }}</a-tag>
             </template>
             <template v-else-if="column.key === 'action'">
-              <a-button type="link" size="small" danger @click="removeBoundProp(record.id)" :data-marker="'元事件-移除属性-' + record.name">移除</a-button>
+              <a-button type="link" size="small" danger @click="removeBoundProp(record.id)" :data-marker="'元事件-移除属性-' + record.physicalKey">移除</a-button>
             </template>
           </template>
         </a-table>
         <a-empty v-if="!form.boundProps.length" description="尚未绑定任何属性" />
       </div>
 
-      <!-- 3. 版本控制（先隐藏） -->
-      <div v-if="false" class="ev-drawer-section">
-        <div class="section-title">版本控制</div>
-        <div class="ev-version-current">
-          当前版本：
-          <span class="version-no">{{ form.version || 'v1.0' }}</span>
-          <a-tag :color="form.versionStatus === 'published' ? 'green' : 'orange'">{{ form.versionStatus === 'published' ? '已发布' : '草稿' }}</a-tag>
-        </div>
-        <div class="ev-version-actions">
-          <a-popconfirm title="确认继承上一版本配置？" @confirm="inheritPrevVersion">
-            <a-button data-marker="元事件-继承上一版本按钮-复制上一版本配置到当前">继承上一版本</a-button>
-          </a-popconfirm>
-          <a-button
-            type="primary"
-            :disabled="form.versionStatus === 'published'"
-            @click="publishCurrent"
-            data-marker="元事件-发布当前版本按钮-正式生效，已发布会禁用"
-          >
-            发布当前版本
-          </a-button>
-        </div>
-        <div class="ev-version-history">
-          <div class="history-label">版本历史</div>
-          <a-timeline>
-            <a-timeline-item
-              v-for="v in versionHistoryData"
-              :key="v.version"
-              :color="v.status === 'published' ? 'green' : 'orange'"
-            >
-              <div>
-                <span style="font-weight: 600">{{ v.version }}</span>
-                <a-tag :color="v.status === 'published' ? 'green' : 'orange'" style="margin-left: 6px">{{ v.status === 'published' ? '已发布' : '草稿' }}</a-tag>
-              </div>
-              <div class="history-meta">{{ v.updatedAt }} · {{ v.updatedBy }}</div>
-              <div class="history-changes">{{ v.changes }}</div>
-            </a-timeline-item>
-          </a-timeline>
-        </div>
-      </div>
-
       <template #footer>
         <a-button @click="drawerVisible = false" data-marker="元事件-取消按钮-关闭抽屉不保存">取消</a-button>
-        <a-button @click="handleSave" data-marker="元事件-保存事件按钮-提交当前事件配置">保存</a-button>
-        <a-button type="primary" @click="handlePublish" data-marker="元事件-发布事件按钮-保存并发布当前事件配置">发布</a-button>
+        <a-button type="primary" @click="handleSave" data-marker="元事件-保存事件按钮-提交当前事件配置">保存</a-button>
       </template>
     </a-drawer>
+
+    <!-- 契约层：从品类事件库引用事件（单步完成：勾选候选 + 配置生效区间 + 备注） -->
+    <a-modal
+      v-model:open="pickerVisible"
+      title="引用事件（来自品类事件库）"
+      width="860px"
+      :destroyOnClose="true"
+      ok-text="确认引用"
+      cancel-text="取消"
+      @ok="confirmPickRefs"
+      data-marker="元事件-引用事件弹窗-勾选候选、配置影响产品与生效模式、填写变更备注，并可在保存前预览完整版本结构"
+    >
+      <div class="ev-ref-modal-tip">
+        只能引用<b>本品类</b>已入库的事件。先勾选候选，再确认影响产品和生效模式；未勾选的产品不会生成引用区间。保存前可预览引用后的完整版本结构。
+      </div>
+      <div class="ev-picker-bar">
+        <a-input v-model:value="pickerKw" placeholder="按事件ID/事件名称搜索" allow-clear style="width: 260px" data-marker="元事件-引用事件弹窗-搜索-按事件ID/事件名称模糊匹配" />
+        <div style="flex: 1"></div>
+        <a-button type="link" @click="goLibrary" data-marker="元事件-引用事件弹窗-去品类事件库新增-跳转品类事件库先维护点位">去品类事件库新增 →</a-button>
+      </div>
+      <a-table
+        :columns="pickerColumns"
+        :data-source="pickerCandidates"
+        row-key="id"
+        size="small"
+        bordered
+        :pagination="false"
+        :scroll="{ y: 220 }"
+        :row-selection="{ selectedRowKeys: pickerKeys, onChange: onPickChange }"
+        data-marker="元事件-引用候选表格-勾选要引用到本标准的事件（可多选）"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'type'">
+            <a-tag :color="record.type === 'common' ? 'blue' : 'green'">{{ record.type === 'common' ? '通用' : '自定义' }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'businessType'">
+            <a-tag :color="businessTypeColor[record.businessType] || 'default'">{{ record.businessType || '—' }}</a-tag>
+          </template>
+        </template>
+      </a-table>
+      <a-empty v-if="!pickerCandidates.length" description="本品类没有可引用的新事件，请先到品类事件库维护" />
+
+      <template v-if="pickerCandidates.length">
+        <a-alert v-if="!pickerKeys.length" type="info" show-icon message="请先勾选左侧候选事件，再配置生效区间与变更备注" style="margin: 12px 0" />
+        <template v-else>
+          <div class="ev-picker-section-bar">
+            <span>为 {{ pickerKeys.length }} 个被引用事件配置影响范围</span>
+            <a-button type="primary" ghost size="small" @click="openPickerPreview" data-marker="元事件-引用预览完整结构-基于当前候选事件和影响范围生成保存前的产品版本完整结构">
+              预览完整结构
+            </a-button>
+          </div>
+        </template>
+        <MultiProductRangeEditor
+          :products="formProductOptions"
+          :value="pickerRangesMap"
+          @update:value="(out) => applyRangeMap(pickerRangesMap, out)"
+          data-marker="元事件-引用影响范围-为本次引用的所有事件统一选择影响产品、生效模式和起始版本"
+        />
+        <div v-if="pickerKeys.length" class="ev-impact-summary" data-marker="元事件-引用影响摘要-按当前配置汇总每个产品的生效区间及覆盖的已知版本数量">
+          <div><b>本次影响：</b>{{ pickerImpactItems.length }} 个产品，覆盖 {{ pickerImpactVersionCount }} 个已知产品版本</div>
+          <div class="ev-impact-tags">
+            <a-tag v-for="item in pickerImpactItems" :key="item.pid" color="blue">
+              {{ item.productName }}：{{ item.rangeText }}（{{ item.versionCount }} 个版本）
+            </a-tag>
+          </div>
+        </div>
+        <a-form-item label="变更备注" required style="margin-top: 12px; margin-bottom: 0">
+          <a-textarea
+            v-model:value="pickerRemark"
+            :rows="2"
+            :placeholder="pickerKeys.length ? '简要说明本次引用操作，如「v3.1.0 新增剧集分享、进度、停留时长事件」' : '请先勾选候选事件后再填写'"
+            :disabled="!pickerKeys.length"
+            data-marker="元事件-引用备注-必填，用于变更追溯"
+          />
+        </a-form-item>
+      </template>
+    </a-modal>
+
+    <!-- 保存前预览：临时追加待引用事件，不修改正式事件标准 -->
+    <a-drawer
+      v-model:open="pickerPreviewVisible"
+      title="保存前预览 · 完整版本结构"
+      width="1180px"
+      :destroyOnClose="true"
+      :z-index="1100"
+      data-marker="元事件-引用结构预览抽屉-按产品和产品版本检查待引用事件及其属性、编码集、值域，不会修改正式数据"
+    >
+      <VersionStructure
+        v-if="pickerPreviewVisible"
+        :key="pickerPreviewKey"
+        :standard="pickerPreviewStandard"
+        preview-mode
+      />
+    </a-drawer>
+
+    <!-- 契约层：编辑事件（快照，同步品类事件库 · 全局修改） -->
+    <a-modal
+      v-model:open="snapVisible"
+      title="编辑事件（同步品类共享点位库 · 全局修改）"
+      width="820px"
+      :destroyOnClose="true"
+      ok-text="保存"
+      cancel-text="取消"
+      @ok="handleSnapSave"
+      data-marker="元事件-编辑快照弹窗-修改事件标准的事件定义，保存时同步修改品类共享点位库并提示全局影响；编辑需按产品配置生效区间并填写变更备注"
+    >
+      <div class="snap-context-tip">{{ snapContext }}</div>
+      <a-alert
+        type="warning"
+        show-icon
+        :message="`全局修改：将同步修改品类共享点位库，影响 ${snapUsage.standards} 个事件标准 / ${snapUsage.products} 个产品`"
+        description="事件ID 为逻辑身份，不可修改。编辑操作需按产品配置生效区间并填写变更备注，用于变更追溯。"
+        style="margin-bottom: 12px"
+      />
+      <a-form layout="vertical">
+        <a-row :gutter="12">
+          <a-col :span="12">
+            <a-form-item label="事件ID（不可修改）">
+              <a-input :value="snapTarget ? snapTarget.eventId : ''" disabled data-marker="元事件-编辑快照-事件ID只读" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="事件名称" required>
+              <a-input v-model:value="snapForm.name" data-marker="元事件-编辑快照-事件名称-展示语义，同步品类库全局生效" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-row :gutter="12">
+          <a-col :span="12">
+            <a-form-item label="业务类型" required>
+              <a-select v-model:value="snapForm.businessType" :options="businessTypeOptions" data-marker="元事件-编辑快照-业务类型-展示语义" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="主题域" required>
+              <a-tree-select
+                v-model:value="snapForm.domain"
+                :tree-data="domainTreeData"
+                :field-names="{ value: 'key', label: 'title', children: 'children' }"
+                tree-default-expand-all
+                style="width: 100%"
+                data-marker="元事件-编辑快照-主题域-展示语义"
+              />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-form-item label="埋点平台" required>
+          <a-checkbox-group v-model:value="snapForm.platforms" data-marker="元事件-编辑快照-埋点平台-展示语义">
+            <a-checkbox value="Android">Android</a-checkbox>
+            <a-checkbox value="iOS">iOS</a-checkbox>
+            <a-checkbox value="Web">Web</a-checkbox>
+          </a-checkbox-group>
+        </a-form-item>
+        <a-form-item label="事件描述" required>
+          <a-textarea v-model:value="snapForm.description" :rows="3" data-marker="元事件-编辑快照-事件描述" />
+        </a-form-item>
+        <a-divider orientation="left" style="font-size: 13px; margin: 8px 0 12px">为本次编辑配置生效区间 + 变更备注</a-divider>
+        <ProductVersionTable
+          :products="formProductOptions"
+          :value="snapRangesMap"
+          @update:value="(out) => applyRangeMap(snapRangesMap, out)"
+        />
+        <a-form-item label="变更备注" required style="margin-top: 12px; margin-bottom: 0">
+          <a-textarea
+            v-model:value="snapRemark"
+            :rows="2"
+            placeholder="简要说明本次编辑的内容与原因，如「v2.3.0 起优化事件名称描述」"
+            data-marker="元事件-编辑快照-备注-必填，用于变更追溯"
+          />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+
+    <!-- 契约层：停用（收口区间终点，单步完成：勾选产品 + 选择失效版本 + 备注） -->
+    <a-modal
+      v-model:open="stopVisible"
+      title="停用引用（按产品版本收口区间终点）"
+      width="640px"
+      :destroyOnClose="true"
+      ok-text="确认停用"
+      cancel-text="取消"
+      @ok="confirmStop"
+      data-marker="元事件-停用引用弹窗-勾选要停用的产品 + 选择失效版本 + 填写备注；只收口该标准引用区间终点，品类事件库不受影响"
+    >
+      <div class="ev-ref-modal-tip">
+        停用只收口<b>该事件标准对该事件的引用区间终点</b>：自所选产品版本起该标准不再引用此事件。品类事件库与其它事件标准不受影响；引用行保留并标记「已停用」。未勾选的产品保持原区间不变。
+      </div>
+      <div v-for="p in formProductOptions" :key="p.value" class="ev-stop-row">
+        <a-checkbox
+          :checked="stopChecks[p.value]"
+          :data-marker="'元事件-停用引用-勾选产品-' + p.label"
+          @change="(e) => (stopChecks[p.value] = e.target.checked)"
+        >{{ p.label }}</a-checkbox>
+        <a-select
+          v-if="stopChecks[p.value]"
+          v-model:value="stopVersions[p.value]"
+          :options="stopVersionOptions(p.value)"
+          style="width: 240px; margin-left: 12px"
+          placeholder="选择失效版本"
+          :data-marker="'元事件-停用引用-选择失效版本-' + p.label"
+        />
+        <span v-else style="color: #8c98a8; font-size: 12px; margin-left: 12px">保持不变</span>
+      </div>
+      <a-form-item label="变更备注" required style="margin-top: 12px; margin-bottom: 0">
+        <a-textarea
+          v-model:value="stopRemark"
+          :rows="2"
+          placeholder="简要说明本次停用原因，如「v3.1.0 起弃用 subscribe_success，改用订阅成功回调」"
+          data-marker="元事件-停用备注-必填，用于变更追溯"
+        />
+      </a-form-item>
+    </a-modal>
+
+    <!-- 契约层：启用（全停的 ref 可追加新 active segment） -->
+    <a-modal
+      v-model:open="enableVisible"
+      title="启用引用（重新纳入事件标准）"
+      width="640px"
+      :destroyOnClose="true"
+      ok-text="确认启用"
+      cancel-text="取消"
+      @ok="confirmEnable"
+      data-marker="元事件-启用引用弹窗-勾选要启用的产品 + 选择起始版本 + 填写备注；追加新的 active segment 写入拉链表"
+    >
+      <div class="ev-ref-modal-tip">
+        启用将为<b>勾选的产品</b>追加新的生效区间（起始版本 ~ 至今），写入变更记录拉链表。历史停用记录保留，形成完整生命周期链。
+      </div>
+      <div v-for="p in formProductOptions" :key="p.value" class="ev-stop-row">
+        <a-checkbox
+          :checked="enableChecks[p.value]"
+          :data-marker="'元事件-启用引用-勾选产品-' + p.label"
+          @change="(e) => (enableChecks[p.value] = e.target.checked)"
+        >{{ p.label }}</a-checkbox>
+        <a-select
+          v-if="enableChecks[p.value]"
+          v-model:value="enableFromVersions[p.value]"
+          :options="enableFromOptions(p.value)"
+          style="width: 240px; margin-left: 12px"
+          placeholder="选择起始版本"
+          :data-marker="'元事件-启用引用-选择起始版本-' + p.label"
+        />
+      </div>
+      <a-form-item label="变更备注" required style="margin-top: 12px; margin-bottom: 0">
+        <a-textarea
+          v-model:value="enableRemark"
+          :rows="2"
+          placeholder="简要说明本次启用原因，如「v2.1.0 恢复该事件使用」"
+          data-marker="元事件-启用备注-必填，用于变更追溯"
+        />
+      </a-form-item>
+    </a-modal>
+
+    <!-- 变更记录拉链表 Drawer -->
+    <RefChangeHistoryDrawer
+      v-model:visible="historyVisible"
+      :ranges="historyRanges"
+      :object-name="historyObject.name"
+      :object-type="historyObject.type"
+    />
 
     <!-- 添加属性 弹窗 -->
     <a-modal
@@ -363,10 +548,10 @@
       <div class="ev-prop-modal-filter">
         <a-input
           v-model:value="propCodeKw"
-          placeholder="按属性编码/显示名搜索"
+          placeholder="按映射属性编码/属性编码/显示名搜索"
           allow-clear
           style="width: 220px; margin-right: 8px"
-          data-marker="元事件-添加属性弹窗-属性编码搜索-按属性编码/显示名快速检索"
+          data-marker="元事件-添加属性弹窗-属性搜索-按映射属性编码/属性编码/显示名快速检索"
         />
         <a-select
           v-model:value="propTypeFilter"
@@ -400,149 +585,6 @@
       </a-table>
     </a-modal>
 
-    <!-- 新增/编辑 组织树节点 弹窗 -->
-    <a-modal
-      v-model:open="nodeModalVisible"
-      :title="editingNode ? '编辑节点' : '新增节点'"
-      ok-text="保存"
-      cancel-text="取消"
-      @ok="handleNodeSave"
-    >
-      <a-form :model="nodeForm" layout="vertical">
-        <a-form-item label="节点类型">
-          <a-tag color="blue">主题域</a-tag>
-          <span style="margin-left: 8px; color: #999; font-size: 12px;">产品组/品类由库表同步，仅支持主题域维护</span>
-        </a-form-item>
-        <a-form-item label="名称" required>
-          <a-input v-model:value="nodeForm.title" placeholder="请输入主题域名称" data-marker="元事件-组织树-节点名称-必填" />
-        </a-form-item>
-        <a-form-item label="备注" required>
-          <a-textarea v-model:value="nodeForm.remark" placeholder="请输入备注" :rows="3" data-marker="元事件-组织树-节点备注-必填" />
-        </a-form-item>
-      </a-form>
-    </a-modal>
-
-    <!-- 导入事件 弹窗 -->
-    <a-modal
-      v-model:open="importModalVisible"
-      title="导入事件"
-      ok-text="导入"
-      cancel-text="取消"
-      @ok="confirmImport"
-    >
-      <a-alert
-        type="warning"
-        show-icon
-        message="导入事件后，对应事件的关联事件属性和编码集也会一并导入"
-        class="import-tip"
-        data-marker="元事件-导入弹窗-导入提示-关联事件属性与编码集一并导入"
-      />
-      <a-form layout="vertical">
-        <a-form-item label="事件文件" required extra="仅支持 .xlsx / .xls 格式的 Excel 文件">
-          <div class="import-file-row">
-            <a-upload
-              v-model:file-list="importFileList"
-              accept=".xlsx,.xls"
-              :max-count="1"
-              :before-upload="beforeImportUpload"
-              data-marker="元事件-导入弹窗-文件选择框-选择要导入的事件 Excel 文件"
-            >
-              <a-button data-marker="元事件-导入弹窗-选择文件按钮-打开本地文件选择器">
-                <template #icon><UploadOutlined /></template>
-                选择 Excel 文件
-              </a-button>
-            </a-upload>
-            <a-button type="link" size="small" @click="downloadImportTemplate" data-marker="元事件-导入弹窗-下载模版-下载事件导入 Excel 模版">
-              <template #icon><DownloadOutlined /></template>
-              下载导入模版
-            </a-button>
-          </div>
-        </a-form-item>
-        <a-form-item label="导入至产品组" required>
-          <a-select
-            v-model:value="importGroup"
-            :options="groupOptions"
-            placeholder="请选择产品组"
-            data-marker="元事件-导入弹窗-产品组选择-级联过滤品类选项"
-            @change="onImportGroupChange"
-          />
-        </a-form-item>
-        <a-form-item label="导入至产品品类" required>
-          <a-select
-            v-model:value="importCategory"
-            :options="importCategoryOptions"
-            :disabled="!importGroup"
-            :placeholder="importGroup ? '请选择产品品类' : '请先选择产品组'"
-            data-marker="元事件-导入弹窗-产品品类选择-按所选产品组级联"
-          />
-        </a-form-item>
-        <a-form-item label="业务类型" required>
-          <a-select
-            v-model:value="importBusinessType"
-            :options="businessTypeOptions"
-            placeholder="请选择业务类型"
-            data-marker="元事件-导入弹窗-业务类型单选-IAP/IAA/网赚"
-            allow-clear
-          />
-        </a-form-item>
-      </a-form>
-      <div v-if="importFileName" class="import-preview" data-marker="元事件-导入弹窗-导入预览-展示所选文件与导入目标">
-        将把 <b>{{ importFileName }}</b> 中的事件导入至 <b>{{ importTargetText }}</b>，事件属性与编码集随事件一并导入
-      </div>
-    </a-modal>
-
-    <!-- 导出事件 弹窗 -->
-    <a-modal
-      v-model:open="exportModalVisible"
-      title="导出事件"
-      ok-text="导出"
-      cancel-text="取消"
-      @ok="confirmExport"
-    >
-      <a-form layout="vertical">
-        <a-form-item label="产品组" required>
-          <a-select
-            v-model:value="exportGroup"
-            :options="groupOptions"
-            placeholder="请选择产品组"
-            data-marker="元事件-导出弹窗-产品组选择-级联过滤品类选项"
-            @change="onExportGroupChange"
-          />
-        </a-form-item>
-        <a-form-item label="产品品类" required>
-          <a-select
-            v-model:value="exportCategory"
-            :options="exportCategoryOptions"
-            :disabled="!exportGroup"
-            :placeholder="exportGroup ? '请选择产品品类' : '请先选择产品组'"
-            data-marker="元事件-导出弹窗-产品品类选择-按所选产品组级联"
-          />
-        </a-form-item>
-        <a-form-item label="事件类型" extra="留空则导出通用与自定义全部点位">
-          <a-select
-            v-model:value="exportType"
-            :options="[{ value: 'common', label: '通用' }, { value: 'custom', label: '自定义' }]"
-            placeholder="全部类型"
-            allow-clear
-            data-marker="元事件-导出弹窗-事件类型选择-通用/自定义，留空导出全部点位"
-          />
-        </a-form-item>
-        <a-form-item label="业务类型" extra="可多选，留空则导出全部业务类型">
-          <a-select
-            v-model:value="exportBusinessTypes"
-            mode="multiple"
-            :options="businessTypeOptions"
-            placeholder="全部业务类型"
-            allow-clear
-            data-marker="元事件-导出弹窗-业务类型多选-IAP/IAA/网赚，留空导出全部"
-          />
-        </a-form-item>
-      </a-form>
-      <div v-if="exportPreviewCount > 0" class="import-preview" data-marker="元事件-导出弹窗-导出预览-展示符合条件的点位数量">
-        符合条件的点位 <b>{{ exportPreviewCount }}</b> 个，将导出为 CSV 文件（Excel 可直接打开）
-      </div>
-    </a-modal>
-
     <!-- 交互说明 -->
     <details class="anno-details">
       <summary>📌 交互说明</summary>
@@ -556,37 +598,34 @@
         <li>元事件-事件类型筛选-通用/自定义</li>
         <li>元事件-业务类型筛选-IAP/IAA/网赚，联动过滤列表数据</li>
         <li>元事件-业务类型选择-新增/编辑事件必填业务类型（IAP/IAA/网赚）</li>
-        <li>元事件-产品筛选多选-按产品过滤事件列表</li>
+        <li>元事件-产品版本定位筛选-仅契约层显示：选产品后级联选产品版本，列表只展示该版本下生效的事件</li>
         <li>元事件-事件ID搜索-按 eventId 模糊匹配</li>
-        <li>元事件-新建事件按钮-创建一个新的元事件</li>
-        <li>元事件-导入事件按钮-通过 Excel 文件导入事件，关联事件属性与编码集一并导入</li>
-        <li>元事件-导入弹窗-提示：导入事件后，关联事件属性和编码集也会一并导入</li>
-        <li>元事件-导入弹窗-文件选择框-仅支持 .xlsx/.xls 单文件，非 Excel 文件被拒绝</li>
-        <li>元事件-导入弹窗-下载模版-下载事件导入 Excel 模版，含表头与示例行</li>
-        <li>元事件-导入弹窗-导入至产品组→产品品类 级联选择，导入事件以草稿态落入所选品类</li>
-        <li>元事件-导入弹窗-业务类型单选-IAP/IAA/网赚，导入事件归属该业务类型</li>
-        <li>元事件-导出弹窗-业务类型多选-IAP/IAA/网赚，留空导出全部业务类型</li>
-        <li>元事件-导出事件按钮-按产品组/品类/事件类型导出事件点位 CSV（Excel 可打开）</li>
-        <li>元事件-导出弹窗-产品组→产品品类 级联选择 + 事件类型（通用/自定义，留空导出全部）</li>
-        <li>元事件-导出弹窗-导出预览-展示符合条件的点位数量，文件名含组/品类/类型</li>
-        <li>元事件-事件列表表格-元事件库主表（含所属产品列）</li>
-        <li>元事件-编辑事件 / 删除事件-行内操作（通用事件不允许删除，仅可编辑；删除二次确认）</li>
+        <li>元事件-新建事件按钮-品类事件库（字典层）内新建事件；事件标准下不提供新增，只能「引用事件」</li>
+        <li>元事件-引用事件按钮-契约层入口：只能引用本品类已入库事件；默认全选产品并从各自首个版本起生效，可切换最新版本起或指定起始版本</li>
+        <li>元事件-引用事件弹窗-列出本品类未引用事件，支持批量引用、影响版本摘要和保存前完整结构预览；未勾选产品不生成引用区间</li>
+        <li>元事件-引用预览完整结构-临时合并待引用事件，按产品版本查看事件、属性、编码集和值域，预览不会修改正式事件标准</li>
+        <li>元事件-导入/导出-字典层（品类事件库）与契约层（事件标准）各自提供入口，均覆盖元事件/事件属性/编码集</li>
+        <li>元事件-事件列表表格-品类事件库（字典层）为纯目录，仅维护事件定义；「所属产品」「生效区间」「引用状态」「状态」列仅在事件标准（契约层）内显示</li>
+        <li>元事件-编辑快照-契约层行内操作：编辑弹窗内统一调整生效区间（按「产品 + 产品版本」）；字段未变不写定义版本覆盖，已收口的历史段只读</li>
+        <li>元事件-编辑快照-契约层行内操作：修改的是当前事件标准对事件的快照，保存时同步修改品类共享点位库（全局修改，强提示影响 N 个事件标准 / M 个产品）；展示语义改动无需标记生效区间</li>
+        <li>元事件-停用引用-契约层行内操作：不删除引用行，只按产品版本收口引用区间终点，表示该标准不再引用此事件；引用行保留并标「已停用」</li>
+        <li>元事件-编辑事件 / 删除事件-字典层行内操作（通用事件不允许删除，仅可编辑；删除二次确认）；字典层不记录任何产品版本区间</li>
         <li>元事件-事件ID/事件名称输入框-必填</li>
         <li>元事件-事件类型单选-通用/自定义（必填）</li>
         <li>元事件-埋点平台多选-Android/iOS/Web（必填）</li>
         <li>元事件-主题域树选择-仅 domain 层级可选，事件挂载到主题域</li>
-        <li>元事件-所属产品多选-支持勾选品类全选下级产品</li>
         <li>元事件-应用内事件开关-是否仅 App 内可触发（必填）</li>
         <li>元事件-事件描述输入框-必填</li>
+        <li>生效区间编辑器（生效区间-起始版本选择 / 生效区间-结束版本选择 / 生效区间-新增一段 / 生效区间-删除该段）-先选产品，再选该产品自己的产品版本（起点版本含、终点版本不含），可选「至今」；版本号按产品区分，消除同名版本号歧义</li>
+        <li>元事件-已绑定属性表格-展示属性编码（跨版本语义唯一）/映射属性编码（上报名，随生效区间变化）/显示名/数据类型，可解除绑定</li>
+        <li>元事件-添加属性弹窗-属性搜索-按映射属性编码/属性编码/显示名检索</li>
         <li>元事件-添加属性按钮-从属性库批量勾选绑定</li>
         <li>元事件-添加属性弹窗-类型筛选-通用/自定义</li>
-        <li>元事件-添加属性弹窗-属性编码搜索-按属性编码/显示名快速检索</li>
         <li>元事件-清空绑定按钮-移除全部已绑定属性</li>
         <li>元事件-已绑定属性表格-展示当前事件绑定的属性</li>
         <li>元事件-移除属性-行内移除单个属性</li>
         <li>元事件-属性选择表格-批量勾选要绑定的属性</li>
         <li>元事件-保存事件按钮-提交当前事件配置</li>
-        <li>元事件-发布事件按钮-保存并发布当前事件配置</li>
         <li>元事件-取消按钮-关闭抽屉不保存</li>
       </ul>
     </details>
@@ -594,229 +633,46 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive } from 'vue'
-import { message, Upload } from 'ant-design-vue'
-import { UploadOutlined, DownloadOutlined } from '@ant-design/icons-vue'
-import { orgTreeData, products, eventProperties, events, versionHistory } from './mock.js'
+import { ref, computed, reactive, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { message } from 'ant-design-vue'
+import { orgTreeData, products, eventProperties, events, formatRanges, getProductVersions, getRefUsage, isRefStopped, isRefEmpty, isVersionInRange, replaceDefVersion, hasVersionOverlap, getDefVersion, refVersionTags } from './mock.js'
+import EffectiveRangeEditor from './EffectiveRangeEditor.vue'
+import MultiProductRangeEditor from './MultiProductRangeEditor.vue'
+import ProductVersionTable from './ProductVersionTable.vue'
+import VersionStructure from './VersionStructure.vue'
+import RefChangeHistoryDrawer from './RefChangeHistoryDrawer.vue'
 
-/* ====== 组织树（产品组 → 品类 → 主题域） ====== */
-const treeData = ref(JSON.parse(JSON.stringify(orgTreeData)))
-const iconMap = { group: '🏢', category: '📂', product: '📦', domain: '🏷' }
-const treeSearch = ref('')
-const treeSelectedKeys = ref([])
-const treeExpandedKeys = ref([])
-
-const collectAllKeys = (nodes) => {
-  const keys = []
-  const walk = (list) => list.forEach(n => {
-    keys.push(n.key)
-    if (n.children && n.children.length) walk(n.children)
-  })
-  walk(nodes)
-  return keys
-}
-treeExpandedKeys.value = collectAllKeys(treeData.value)
-
-const filteredTreeData = computed(() => {
-  const kw = treeSearch.value.trim()
-  if (!kw) return treeData.value
-  const filter = (nodes) => {
-    const result = []
-    nodes.forEach(n => {
-      const children = n.children ? filter(n.children) : []
-      if (n.title.includes(kw) || children.length > 0) result.push({ ...n, children })
-    })
-    return result
-  }
-  return filter(treeData.value)
+/* 事件标准下钻进入本页时传入，用于将组织树限定为该标准对应的单一「产品组-产品品类-主题域」结构 */
+const props = defineProps({
+  standard: { type: Object, default: null },
+  categoryId: { type: String, default: '' },
+  /* 页面级公共树选中的主题域，空数组表示按品类全量展示 */
+  domainKeys: { type: Array, default: () => [] }
 })
 
-const findNode = (nodes, key) => {
-  for (const n of nodes) {
-    if (n.key === key) return n
-    if (n.children) {
-      const f = findNode(n.children, key)
-      if (f) return f
-    }
-  }
-  return null
-}
+/* ====== 主题域数据：来自页面级公共结构树（orgTreeData） ====== */
+const treeData = computed(() => orgTreeData)
 
-const findPath = (nodes, key, path = []) => {
-  for (const n of nodes) {
-    const cur = [...path, n.title]
-    if (n.key === key) return cur
-    if (n.children) {
-      const f = findPath(n.children, key, cur)
-      if (f) return f
-    }
-  }
-  return null
-}
-
-const selectedNode = computed(() => {
-  if (!treeSelectedKeys.value.length) return null
-  return findNode(treeData.value, treeSelectedKeys.value[0])
-})
-
-const nodePath = computed(() => {
-  if (!treeSelectedKeys.value.length) return ''
-  const p = findPath(treeData.value, treeSelectedKeys.value[0])
-  return p ? p.join(' > ') : ''
-})
-
-/* 收集某节点子树下所有 domain key（含自身若为 domain） */
-const collectDomainKeys = (node) => {
-  const keys = []
-  const walk = (n) => {
-    if (n.type === 'domain') keys.push(n.key)
-    if (n.children) n.children.forEach(walk)
-  }
-  walk(node)
-  return keys
-}
-
-const onTreeSelect = (keys) => {
-  treeSelectedKeys.value = keys
-}
-
-/* 节点 CRUD 弹窗（仅主题域可维护） */
-const nodeModalVisible = ref(false)
-const editingNode = ref(null)
-const nodeForm = reactive({ type: 'domain', title: '', remark: '', parentKey: null })
-
-const canAddDomain = computed(() => {
-  return selectedNode.value && selectedNode.value.type === 'category'
-})
-
-const addDomainBtn = () => {
-  if (!canAddDomain.value) {
-    message.warning('请先选中一个品类节点')
-    return
-  }
-  openNodeModal(selectedNode.value)
-}
-
-const openNodeModal = (parentNode) => {
-  editingNode.value = null
-  nodeForm.type = 'domain'
-  nodeForm.title = ''
-  nodeForm.remark = ''
-  nodeForm.parentKey = parentNode ? parentNode.key : null
-  nodeModalVisible.value = true
-}
-
-const openEditNodeModal = (node) => {
-  if (node.type !== 'domain') {
-    message.warning('产品组/品类由库表同步，不支持编辑')
-    return
-  }
-  editingNode.value = node
-  nodeForm.type = 'domain'
-  nodeForm.title = node.title
-  nodeForm.remark = node.remark || ''
-  nodeForm.parentKey = null
-  nodeModalVisible.value = true
-}
-
-const handleNodeSave = () => {
-  if (!nodeForm.title.trim()) {
-    message.warning('请输入主题域名称')
-    return
-  }
-  if (!nodeForm.remark.trim()) {
-    message.warning('请输入备注')
-    return
-  }
-  if (editingNode.value) {
-    const node = findNode(treeData.value, editingNode.value.key)
-    if (node) {
-      node.title = nodeForm.title.trim()
-      node.remark = nodeForm.remark
-    }
-    message.success('主题域已更新')
-  } else {
-    const newNode = {
-      key: 'node_' + Date.now(),
-      title: nodeForm.title.trim(),
-      type: 'domain',
-      remark: nodeForm.remark,
-      children: []
-    }
-    if (nodeForm.parentKey) {
-      const parent = findNode(treeData.value, nodeForm.parentKey)
-      if (parent) {
-        if (!parent.children) parent.children = []
-        parent.children.push(newNode)
-        treeExpandedKeys.value = [...treeExpandedKeys.value, parent.key]
-      }
-    }
-    message.success('主题域已新增')
-  }
-  nodeModalVisible.value = false
-}
-
-const deleteNode = (node) => {
-  if (node.type !== 'domain') {
-    message.warning('产品组/品类由库表同步，不支持删除')
-    return
-  }
-  const remove = (nodes, key) => {
-    for (let i = 0; i < nodes.length; i++) {
-      if (nodes[i].key === key) {
-        nodes.splice(i, 1)
-        return true
-      }
-      if (nodes[i].children && remove(nodes[i].children, key)) return true
-    }
-    return false
-  }
-  remove(treeData.value, node.key)
-  if (treeSelectedKeys.value.includes(node.key)) treeSelectedKeys.value = []
-  message.success('主题域已删除')
-}
-
-
-const onContextMenuClick = (action, nodeData) => {
-  if (action === 'edit') openEditNodeModal(nodeData)
-  else if (action === 'delete') deleteNode(nodeData)
-}
+/* 当前作用域覆盖的品类（产品组级为多个） */
+const scopeCategories = computed(() => props.standard?.categories || (props.standard?.category ? [props.standard.category] : []))
 
 /* ====== 事件列表 ====== */
 const eventList = ref(JSON.parse(JSON.stringify(events)))
 const propertyList = ref(JSON.parse(JSON.stringify(eventProperties)))
 const productList = ref(JSON.parse(JSON.stringify(products)))
-const versionHistoryData = ref(JSON.parse(JSON.stringify(versionHistory)))
+const router = useRouter()
 
-/* 产品树（产品组→品类→产品）：用于所属产品多选 + 产品筛选，勾选品类可全选下级产品 */
-const productTreeData = computed(() => {
-  return treeData.value.map(g => ({
-    key: g.key,
-    title: g.title,
-    value: g.key,
-    children: (g.children || []).map(c => ({
-      key: c.key,
-      title: c.title,
-      value: c.key,
-      children: productList.value
-        .filter(p => p.categoryId === c.key)
-        .map(p => ({ key: p.id, title: p.name, value: p.id }))
-    }))
-  }))
+/* 所属产品选项：仅在产品事件标准（契约层）内使用，范围限定为该标准的适用范围 */
+const formProductOptions = computed(() => {
+  const ids = props.standard ? (props.standard.products || []) : []
+  return ids.map(id => ({ value: id, label: getProductName(id) }))
 })
 
 const getProductName = (id) => {
   const p = productList.value.find(x => x.id === id)
   return p ? p.name : id
 }
-
-/* 产品版本下拉选项 = 所选产品的版本并集 */
-const versionOptions = computed(() => {
-  const selected = productList.value.filter(p => form.products.includes(p.id))
-  const versions = new Set()
-  selected.forEach(p => (p.versions || []).forEach(v => versions.add(v)))
-  return Array.from(versions).sort().map(v => ({ value: v, label: v }))
-})
 
 const dataTypeColor = {
   string: 'blue',
@@ -888,13 +744,35 @@ const findDomainPath = (key) => {
 const typeFilter = ref(undefined)
 const businessTypeFilter = ref(undefined)
 const searchText = ref('')
-const productFilter = ref([])
+
+/* 契约层行数据 = 该标准的 eventRefs 解析出的字典事件 + 引用区间；
+ * 事件定义本身取自品类事件库，按当前产品+版本筛选叠加 definitionVersions 覆盖
+ * （verProduct + verVersion 有值时显示该版本下实际生效的定义；否则降级用字典基础值） */
+const contractRows = computed(() => {
+  if (!props.standard) return []
+  return (props.standard.eventRefs || [])
+    .map(ref => {
+      const dict = eventList.value.find(e => e.eventId === ref.eventId && scopeCategories.value.includes(e.category))
+      if (!dict) return null
+      const ranges = ref.ranges || []
+      let base = { ...dict }
+      if (verProduct.value && verVersion.value) {
+        const def = getDefVersion('event', dict.id, verProduct.value, verVersion.value)
+        if (def?.payload) base = { ...base, ...def.payload }
+      }
+      return { ...base, __ref: ref, refRanges: ranges, refProducts: [...new Set(ranges.map(r => r.productId))] }
+    })
+    .filter(Boolean)
+})
 
 const filteredEvents = computed(() => {
-  let list = eventList.value
-  if (selectedNode.value) {
-    const domainKeys = collectDomainKeys(selectedNode.value)
-    list = list.filter(e => domainKeys.includes(e.domain))
+  /* 契约层：以引用清单为行源；字典层：以品类事件库为行源 */
+  let list = props.standard ? contractRows.value : eventList.value
+  if (!props.standard && props.categoryId) {
+    list = list.filter(e => e.category === props.categoryId)
+  }
+  if (props.domainKeys && props.domainKeys.length) {
+    list = list.filter(e => props.domainKeys.includes(e.domain))
   }
   if (typeFilter.value) list = list.filter(e => e.type === typeFilter.value)
   if (businessTypeFilter.value) list = list.filter(e => e.businessType === businessTypeFilter.value)
@@ -902,208 +780,23 @@ const filteredEvents = computed(() => {
     const kw = searchText.value.trim().toLowerCase()
     list = list.filter(e => e.eventId.toLowerCase().includes(kw))
   }
-  if (productFilter.value.length) {
-    list = list.filter(e => (e.products || []).some(p => productFilter.value.includes(p)))
+  /* 契约层：产品-版本精确定位（选中产品+版本后，只展示该版本下生效的事件） */
+  if (props.standard && verProduct.value && verVersion.value) {
+    list = list.filter(e => versionCovers(e.refRanges))
   }
   return list
 })
 
-/* ====== 导入事件弹窗 ====== */
-const importModalVisible = ref(false)
-const importFileList = ref([])
-const importGroup = ref(undefined)
-const importCategory = ref(undefined)
-const importBusinessType = ref(undefined)
-
-const importGroupOptions = computed(() =>
-  treeData.value
-    .filter(n => n.type === 'group')
-    .map(g => ({ value: g.key, label: g.title }))
-)
-const groupOptions = importGroupOptions
-
-const importCategoryOptions = computed(() => {
-  if (!importGroup.value) return []
-  const g = findNode(treeData.value, importGroup.value)
-  return (g?.children || [])
-    .filter(c => c.type === 'category')
-    .map(c => ({ value: c.key, label: c.title }))
-})
-
-const onImportGroupChange = () => {
-  importCategory.value = undefined
-}
-
-const importFileName = computed(() => importFileList.value[0]?.name || '')
-
-const importTargetText = computed(() => {
-  const g = importGroup.value ? findNode(treeData.value, importGroup.value) : null
-  const c = importCategory.value ? findNode(treeData.value, importCategory.value) : null
-  return [g?.title, c?.title].filter(Boolean).join(' / ')
-})
-
-const beforeImportUpload = (file) => {
-  const ok = /\.(xlsx|xls)$/i.test(file.name)
-  if (!ok) {
-    message.error('仅支持 .xlsx / .xls 格式的 Excel 文件')
-    return Upload.LIST_IGNORE
-  }
-  return false // 阻止自动上传，仅加入待导入列表
-}
-
-const openImportModal = () => {
-  importFileList.value = []
-  importGroup.value = undefined
-  importCategory.value = undefined
-  importBusinessType.value = undefined
-  importModalVisible.value = true
-}
-
-const downloadImportTemplate = () => {
-  const headers = ['事件ID', '事件名称', '事件类型', '业务类型', '埋点平台', '产品组', '产品品类', '主题域', '所属产品', '应用内事件', '状态', '事件描述']
-  const sample = ['app_open', '应用打开', '通用', 'IAA', 'AppsFlyer', '产品二组', '工具品类', '用户活跃', 'tool_app', '是', '草稿', '应用启动时触发']
-  const csv = [headers.join(','), sample.join(',')]
-  const bom = '\uFEFF'
-  const blob = new Blob([bom + csv.join('\n')], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = '事件导入模版.csv'
-  link.click()
-  URL.revokeObjectURL(link.href)
-  message.success('导入模版已下载，请按模版格式填写后导入')
-}
-
-const confirmImport = () => {
-  if (!importFileList.value.length) { message.warning('请选择要导入的 Excel 文件'); return }
-  if (!importGroup.value) { message.warning('请选择产品组'); return }
-  if (!importCategory.value) { message.warning('请选择产品品类'); return }
-  if (!importBusinessType.value) { message.warning('请选择业务类型'); return }
-  /* 目标主题域：所选品类下第一个主题域 */
-  const cat = findNode(treeData.value, importCategory.value)
-  const firstDomain = (cat?.children || []).find(n => n.type === 'domain')
-  const catProducts = productList.value.filter(p => p.categoryId === importCategory.value).map(p => p.id)
-  /* 原型阶段模拟解析 Excel：固定示例事件 */
-  const demoEvents = [
-    { eventId: 'in_app_review', name: '应用内评价', platforms: ['Android', 'iOS'], isAppEvent: true, boundProps: ['ep_4', 'ep_8'], description: '用户提交应用内评价时触发（模拟 Excel 导入）。按 UV 统计。' },
-    { eventId: 'share_click', name: '分享点击', platforms: ['Android', 'iOS', 'Web'], isAppEvent: true, boundProps: ['ep_3', 'ep_9'], description: '用户点击分享按钮时触发（模拟 Excel 导入）。按 PV 统计。' }
-  ]
-  const existIds = new Set(eventList.value.map(e => e.eventId))
-  const toImport = demoEvents.filter(e => !existIds.has(e.eventId))
-  if (!toImport.length) {
-    message.warning('文件中的事件均已存在，无需重复导入')
-    return
-  }
-  toImport.forEach(e => {
-    eventList.value.push({
-      ...e,
-      id: 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      type: 'custom',
-      businessType: importBusinessType.value,
-      group: importGroup.value,
-      category: importCategory.value,
-      products: catProducts,
-      productVersion: '',
-      domain: firstDomain ? firstDomain.key : '',
-      status: 'draft',
-      version: 'v1.0',
-      versionStatus: 'draft'
-    })
-  })
-  const propIds = new Set()
-  toImport.forEach(e => (e.boundProps || []).forEach(pid => propIds.add(pid)))
-  const codeSetIds = new Set()
-  propIds.forEach(pid => {
-    const prop = propertyList.value.find(p => p.id === pid)
-    if (prop && prop.codeSetId) codeSetIds.add(prop.codeSetId)
-  })
-  message.success(`已从 ${importFileName.value} 导入 ${toImport.length} 个事件，关联的 ${propIds.size} 个事件属性、${codeSetIds.size} 个编码集已一并导入`)
-  importModalVisible.value = false
-}
-
-/* ====== 导出事件弹窗 ====== */
-const exportModalVisible = ref(false)
-const exportGroup = ref(undefined)
-const exportCategory = ref(undefined)
-const exportType = ref(undefined)
-const exportBusinessTypes = ref([])
-
-const exportCategoryOptions = computed(() => {
-  if (!exportGroup.value) return []
-  const g = findNode(treeData.value, exportGroup.value)
-  return (g?.children || [])
-    .filter(c => c.type === 'category')
-    .map(c => ({ value: c.key, label: c.title }))
-})
-
-const onExportGroupChange = () => {
-  exportCategory.value = undefined
-}
-
-/* 业务类型多选过滤：留空导出全部 */
-const matchBusinessType = (e) => !exportBusinessTypes.value.length || exportBusinessTypes.value.includes(e.businessType)
-
-const exportPreviewCount = computed(() => {
-  if (!exportGroup.value || !exportCategory.value) return 0
-  return eventList.value.filter(e => e.group === exportGroup.value && e.category === exportCategory.value && (!exportType.value || e.type === exportType.value) && matchBusinessType(e)).length
-})
-
-const openExportModal = () => {
-  exportGroup.value = undefined
-  exportCategory.value = undefined
-  exportType.value = undefined
-  exportBusinessTypes.value = []
-  exportModalVisible.value = true
-}
-
-const confirmExport = () => {
-  if (!exportGroup.value) { message.warning('请选择产品组'); return }
-  if (!exportCategory.value) { message.warning('请选择产品品类'); return }
-  const rows = eventList.value.filter(e => e.group === exportGroup.value && e.category === exportCategory.value && (!exportType.value || e.type === exportType.value) && matchBusinessType(e))
-  if (!rows.length) {
-    message.warning('所选条件下暂无可导出的事件点位')
-    return
-  }
-  /* 列结构对齐 PRD 事件元数据标准结构 */
-  const header = ['事件ID', '事件名称', '事件类型', '业务类型', '埋点平台', '产品组', '产品品类', '主题域', '所属产品', '应用内事件', '状态', '事件描述', '事件属性集']
-  const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"'
-  const lines = [header.map(esc).join(',')]
-  rows.forEach(e => {
-    const props = (e.boundProps || []).map(pid => {
-      const p = propertyList.value.find(x => x.id === pid)
-      return p ? `${p.name}(${p.displayName})` : pid
-    }).join('; ')
-    lines.push([
-      e.eventId,
-      e.name,
-      e.type === 'common' ? '通用' : '自定义',
-      e.businessType || '—',
-      (e.platforms || []).join('; '),
-      getDomainTitle(e.group),
-      getDomainTitle(e.category),
-      getDomainTitle(e.domain),
-      (e.products || []).map(getProductName).join('; '),
-      e.isAppEvent ? '是' : '否',
-      e.status === 'published' ? '已发布' : '草稿',
-      e.description,
-      props
-    ].map(esc).join(','))
-  })
-  const g = findNode(treeData.value, exportGroup.value)
-  const c = findNode(treeData.value, exportCategory.value)
-  const typeText = exportType.value === 'common' ? '_通用' : exportType.value === 'custom' ? '_自定义' : ''
-  const bizText = exportBusinessTypes.value.length ? '_' + exportBusinessTypes.value.join('-') : ''
-  const fileName = `事件点位_${g?.title || ''}-${c?.title || ''}${typeText}${bizText}.csv`
-  /* UTF-8 BOM 保证 Excel 直接打开中文不乱码 */
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  a.click()
-  URL.revokeObjectURL(url)
-  message.success(`已导出 ${rows.length} 个事件点位：${fileName}`)
-  exportModalVisible.value = false
-}
+/* ====== 契约层：产品-版本精确定位筛选 ====== */
+const verProduct = ref(undefined)
+const verVersion = ref(undefined)
+const verProductOptions = computed(() => (props.standard?.products || []).map(pid => ({
+  value: pid, label: getProductName(pid)
+})))
+const verVersionOptions = computed(() => verProduct.value ? getProductVersions(verProduct.value) : [])
+/* 该行引用区间是否覆盖当前选中的产品+版本 */
+const versionCovers = (ranges) => (ranges || []).some(r => isVersionInRange(r, verProduct.value, verVersion.value))
+watch(verProduct, () => { verVersion.value = undefined })
 
 /* ====== 事件抽屉 ====== */
 const drawerVisible = ref(false)
@@ -1116,13 +809,9 @@ const form = reactive({
   businessType: undefined,
   platforms: [],
   domain: '',
-  products: [],
-  productVersion: '',
   isAppEvent: false,
   description: '',
-  boundProps: [],
-  version: 'v1.0',
-  versionStatus: 'draft'
+  boundProps: []
 })
 
 const resetForm = () => {
@@ -1134,25 +823,35 @@ const resetForm = () => {
     businessType: undefined,
     platforms: [],
     domain: '',
-    products: [],
-    productVersion: '',
     isAppEvent: false,
     description: '',
-    boundProps: [],
-    version: 'v1.0',
-    versionStatus: 'draft'
+    boundProps: []
   })
 }
 
 const openCreateDrawer = () => {
   editingEvent.value = null
   resetForm()
-  /* 若左侧选中了主题域，预填 */
-  if (selectedNode.value && selectedNode.value.type === 'domain') {
-    form.domain = selectedNode.value.key
+  /* 若页面公共树选中了主题域，预填 */
+  if (props.domainKeys && props.domainKeys.length) {
+    form.domain = props.domainKeys[0]
   }
+  /* 生效范围默认：全部产品，起始版本取顶部筛选版本，未筛选则取各产品最新版本 */
+  Object.keys(createRangesMap).forEach(k => delete createRangesMap[k])
+  ;(props.standard?.products || []).forEach(pid => {
+    const versions = getProductVersions(pid)
+    const start = (verProduct.value === pid && verVersion.value && versions.includes(verVersion.value))
+      ? verVersion.value
+      : (versions[versions.length - 1] || '')
+    if (start) createRangesMap[pid] = [{ from: start, to: null }]
+  })
+  createRemark.value = ''
   drawerVisible.value = true
 }
+
+/* 新建时的生效范围：{ productId: [{ from, to: null }] } */
+const createRangesMap = reactive({})
+const createRemark = ref('')
 
 const openEditDrawer = (record) => {
   editingEvent.value = record
@@ -1167,39 +866,51 @@ const validateForm = () => {
   if (!form.businessType) { message.warning('请选择业务类型'); return false }
   if (!form.platforms.length) { message.warning('请选择埋点平台'); return false }
   if (!form.domain) { message.warning('请选择主题域'); return false }
-  if (!form.products.length) { message.warning('请选择所属产品'); return false }
   if (!form.description.trim()) { message.warning('请输入事件描述'); return false }
   return true
 }
 
-const saveEvent = (publish = false) => {
+/* 新建：按「影响产品 + 生效起始版本」写入引用区间，不倒填历史版本 */
+const saveEvent = () => {
   if (!validateForm()) return
-  const status = publish ? 'published' : 'draft'
-  form.versionStatus = status
-  form.status = status
   if (editingEvent.value) {
     const idx = eventList.value.findIndex(e => e.id === editingEvent.value.id)
     if (idx >= 0) {
       eventList.value[idx] = { ...eventList.value[idx], ...form }
     }
-    message.success(publish ? '事件已发布' : '事件已更新')
+    message.success('事件已更新')
   } else {
+    if (props.standard && !Object.keys(createRangesMap).length) {
+      message.warning('请至少勾选一个影响产品')
+      return
+    }
     const path = findDomainPath(form.domain)
     const newEvent = {
       ...form,
       id: 'ev_' + Date.now(),
       group: path.group,
-      category: path.category,
-      status
+      category: path.category
     }
     eventList.value.push(newEvent)
-    message.success(publish ? '事件已发布' : '事件已新增')
+    if (props.standard) {
+      const ranges = Object.entries(createRangesMap)
+        .filter(([, arr]) => (arr || []).length)
+        .map(([pid, arr]) => ({
+          productId: pid,
+          from: arr[0].from,
+          to: null,
+          op: '新建',
+          remark: createRemark.value.trim() || '新建事件',
+          opAt: new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-')
+        }))
+      props.standard.eventRefs.push({ eventId: newEvent.eventId, ranges })
+    }
+    message.success('事件已新增')
   }
   drawerVisible.value = false
 }
 
-const handleSave = () => saveEvent(false)
-const handlePublish = () => saveEvent(true)
+const handleSave = () => saveEvent()
 
 const deleteEvent = (id) => {
   const ev = eventList.value.find(e => e.id === id)
@@ -1207,8 +918,384 @@ const deleteEvent = (id) => {
     message.warning('通用事件为系统初始化点位，不允许删除')
     return
   }
+  if (props.standard && ev) {
+    const refIndex = props.standard.eventRefs.findIndex(r => r.eventId === ev.eventId)
+    const ref = refIndex >= 0 ? props.standard.eventRefs[refIndex] : null
+    if (ref && !isRefEmpty(ref.ranges)) {
+      message.warning('该事件仍被产品引用，请先移除引用后再删除')
+      return
+    }
+    if (refIndex >= 0) props.standard.eventRefs.splice(refIndex, 1)
+  }
   eventList.value = eventList.value.filter(e => e.id !== id)
-  message.success('事件已删除')
+  message.success('事件已从品类点位中删除')
+}
+
+/* ====== 契约层：维护该标准对事件的引用（引用新增 / 编辑快照 / 停用） ====== */
+
+/* 1) 引用新增：勾选候选 + 配置生效区间 + 备注，单步完成 */
+const pickerVisible = ref(false)
+const pickerKeys = ref([])
+const pickerKw = ref('')
+const pickerRangesMap = reactive({})
+/* 原地回写区间 Map：保持 reactive 引用不变，避免 v-model 重新赋值后失去响应性 */
+const applyRangeMap = (target, out) => {
+  Object.keys(target).forEach(key => { if (!(key in out)) delete target[key] })
+  Object.entries(out || {}).forEach(([pid, ranges]) => { target[pid] = ranges })
+}
+const pickerRemark = ref('')
+const pickerPreviewVisible = ref(false)
+const pickerPreviewKey = ref(0)
+const pickerColumns = [
+  { title: '事件ID', dataIndex: 'eventId', key: 'eventId', width: 170 },
+  { title: '事件名称', dataIndex: 'name', key: 'name' },
+  { title: '事件类型', key: 'type', width: 90 },
+  { title: '业务类型', key: 'businessType', width: 90 },
+  { title: '主题域', key: 'domain', width: 120 }
+]
+const pickerCandidates = computed(() => {
+  if (!props.standard) return []
+  const referenced = new Set((props.standard.eventRefs || []).map(x => x.eventId))
+  const kw = pickerKw.value.trim().toLowerCase()
+  return eventList.value.filter(e => {
+    if (!scopeCategories.value.includes(e.category)) return false
+    if (referenced.has(e.eventId)) return false
+    if (kw && !`${e.eventId}${e.name || ''}`.toLowerCase().includes(kw)) return false
+    return true
+  })
+})
+const openRefPicker = () => {
+  pickerKeys.value = []; pickerKw.value = ''; pickerRemark.value = ''
+  pickerPreviewVisible.value = false
+  Object.keys(pickerRangesMap).forEach(k => delete pickerRangesMap[k])
+  /* 预填各产品「首个版本 ~ 至今」，让子组件初始化时全勾选 */
+  formProductOptions.value.forEach(p => {
+    const vers = getProductVersions(p.value)
+    pickerRangesMap[p.value] = vers.length ? [{ from: vers[0], to: null }] : []
+  })
+  pickerVisible.value = true
+}
+const onPickChange = (keys) => { pickerKeys.value = keys }
+const pickerImpactItems = computed(() => Object.entries(pickerRangesMap).flatMap(([pid, ranges]) => {
+  const activeRanges = (ranges || []).filter(range => range.from)
+  if (!activeRanges.length) return []
+  const versions = getProductVersions(pid)
+  const versionCount = versions.filter((_, index) => activeRanges.some(range => {
+    const fromIndex = versions.indexOf(range.from)
+    const toIndex = range.to ? versions.indexOf(range.to) : versions.length
+    return fromIndex >= 0 && index >= fromIndex && (range.to ? toIndex >= 0 && index < toIndex : true)
+  })).length
+  return [{
+    pid,
+    productName: formProductOptions.value.find(item => item.value === pid)?.label || pid,
+    rangeText: activeRanges.map(range => `${range.from} ~ ${range.to ? `${range.to} 前` : '至今'}`).join('；'),
+    versionCount
+  }]
+}))
+const pickerImpactVersionCount = computed(() => pickerImpactItems.value.reduce((sum, item) => sum + item.versionCount, 0))
+const pickerPreviewStandard = computed(() => {
+  if (!props.standard) return null
+  const pendingRefs = pickerKeys.value.map(id => {
+    const event = eventList.value.find(item => item.id === id)
+    return {
+      eventId: event?.eventId || id,
+      ranges: Object.entries(pickerRangesMap).flatMap(([pid, ranges]) => (ranges || []).map(range => ({
+        productId: pid,
+        from: range.from,
+        to: range.to,
+        op: '待引用',
+        remark: pickerRemark.value.trim() || '保存前结构预览'
+      })))
+    }
+  })
+  return { ...props.standard, eventRefs: [...(props.standard.eventRefs || []), ...pendingRefs] }
+})
+const openPickerPreview = () => {
+  if (!pickerKeys.value.length) { message.warning('请先勾选要引用的事件'); return }
+  if (!pickerImpactItems.value.length) { message.warning('请至少勾选一个影响产品'); return }
+  pickerPreviewKey.value += 1
+  pickerPreviewVisible.value = true
+}
+const goLibrary = () => {
+  pickerVisible.value = false
+  message.info('已跳转「品类事件库」，请先维护好点位后再回到事件标准引用')
+  router.replace('/meta-event/library')
+}
+const confirmPickRefs = () => {
+  if (!props.standard) return
+  if (!pickerKeys.value.length) { message.warning('请先勾选要引用的事件'); return }
+  if (!pickerRemark.value.trim()) { message.warning('请填写变更备注（用于变更追溯）'); return }
+  const rangesMap = { ...pickerRangesMap }
+  const opAt = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  const allRanges = Object.entries(rangesMap).flatMap(([pid, arr]) =>
+    (arr || []).map(r => ({ productId: pid, from: r.from, to: r.to, op: '引用', remark: pickerRemark.value.trim(), opAt }))
+  )
+  if (!allRanges.length) { message.warning('至少需要为一个产品配置生效区间'); return }
+  props.standard.eventRefs = [
+    ...(props.standard.eventRefs || []),
+    ...pickerKeys.value.map(id => {
+      const e = eventList.value.find(x => x.id === id)
+      return {
+        eventId: e ? e.eventId : id,
+        ranges: allRanges.map(x => ({ ...x })),
+        remark: pickerRemark.value.trim(),
+        op: 'add',
+        opAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
+      }
+    })
+  ]
+  message.success(`已引用 ${pickerKeys.value.length} 个事件，影响范围已保存`)
+  pickerPreviewVisible.value = false
+  pickerVisible.value = false
+}
+
+/* 2) 编辑：改的是本标准的快照，同时必须同步品类共享点位库（全局修改，影响面强提示）
+ *    事件名称/描述/业务类型/主题域/埋点平台均属展示语义，不改变采集口径，因此无需标记生效区间 */
+const snapVisible = ref(false)
+const snapTarget = ref(null)
+const snapForm = reactive({ name: '', description: '', businessType: undefined, platforms: [], domain: '' })
+const snapRangesMap = reactive({})
+const snapRemark = ref('')
+/* 编辑上下文提示：把顶部筛选状态翻译成可读文案 */
+const snapContext = computed(() => {
+  const pid = verProduct.value
+  const ver = verVersion.value
+  const productName = pid ? getProductName(pid) : null
+  if (pid && ver) {
+    return `📌 当前编辑上下文：产品「${productName}」/ 版本「${ver}」，修改将从该版本起生效（该版本之前的历史定义保持不变）`
+  } else if (pid) {
+    return `📌 当前编辑上下文：产品「${productName}」，未指定版本；请在下方生效区间中为每个产品配置起始版本`
+  } else {
+    return '⚠️ 未选择产品+版本筛选，请在下方生效区间配置中手动为每个产品指定起始版本'
+  }
+})
+const snapUsage = computed(() => {
+  if (!snapTarget.value) return { standards: 0, products: 0 }
+  const u = getRefUsage('event', snapTarget.value.eventId, props.standard ? props.standard.category : '')
+  return { standards: u.standards.length, products: u.products.length }
+})
+const openSnapModal = (record) => {
+  snapTarget.value = record
+  snapForm.name = record.name
+  snapForm.description = record.description || ''
+  snapForm.businessType = record.businessType
+  snapForm.platforms = [...(record.platforms || [])]
+  snapForm.domain = record.domain
+  /* 预填区间：顶部选了产品+版本时，该产品起始版本优先用 verVersion；
+   * 其他产品沿用现有活跃段的 from；缺失产品补默认「首个版本~至今」 */
+  Object.keys(snapRangesMap).forEach(k => delete snapRangesMap[k])
+  const curRanges = (record.refRanges || []).filter(r => r.to === null)
+  curRanges.forEach(r => {
+    if (!snapRangesMap[r.productId]) snapRangesMap[r.productId] = []
+    const initFrom = (verProduct.value === r.productId && verVersion.value)
+      ? verVersion.value : r.from
+    snapRangesMap[r.productId].push({ from: initFrom, to: null })
+  })
+  formProductOptions.value.forEach(p => {
+    if (!snapRangesMap[p.value]) {
+      /* 该产品已有过区间（含已关闭的历史段）：说明它已被移除，不自动恢复 */
+      if ((record.refRanges || []).some(r => r.productId === p.value)) return
+      const vers = getProductVersions(p.value)
+      const initFrom = (verProduct.value === p.value && verVersion.value)
+        ? verVersion.value : (vers[0] || '')
+      snapRangesMap[p.value] = vers.length ? [{ from: initFrom, to: null }] : []
+    }
+  })
+  snapRemark.value = record.__ref?.remark || ''
+  snapVisible.value = true
+}
+/* 编辑：保留所有 closed segments（不可变历史）；
+ *      用 MultiProductRangeEditor 配置的新值替换所有 active segments（to===null），
+ *      并写入 op='编辑' + remark + opAt；snapRangesMap 里新增的产品也追加为 active segment。 */
+const handleSnapSave = () => {
+  const target = snapTarget.value
+  if (!target) return
+  if (!snapRemark.value.trim()) { message.warning('请填写变更备注'); return }
+  const dict = eventList.value.find(e => e.id === target.id)
+  if (!dict) return
+  /* 记录修改前的定义，用于回填「起始版本之前」的历史段 */
+  const oldPayload = {
+    name: dict.name,
+    description: dict.description,
+    businessType: dict.businessType,
+    platforms: [...(dict.platforms || [])],
+    domain: dict.domain
+  }
+  const newPayload = {
+    name: snapForm.name.trim(),
+    description: snapForm.description,
+    businessType: snapForm.businessType,
+    platforms: [...snapForm.platforms],
+    domain: snapForm.domain
+  }
+  Object.assign(dict, newPayload)
+  /* 仅当定义字段确实发生变化时才写定义版本覆盖；只调整区间时不动 definitionVersions */
+  const payloadChanged = JSON.stringify(oldPayload) !== JSON.stringify(newPayload)
+  if (payloadChanged) {
+    /* 按产品把定义落到版本上：起始版本之前保留旧定义，起始版本起使用新定义 */
+    Object.entries({ ...snapRangesMap }).forEach(([pid, arr]) => {
+      const active = (arr || []).filter(r => r.to === null)
+      if (!active.length) return
+      const versions = getProductVersions(pid)
+      const startVersion = active[0].from
+      const earliest = (target.refRanges || [])
+        .filter(r => r.productId === pid)
+        .map(r => r.from)
+        .sort((a, b) => versions.indexOf(a) - versions.indexOf(b))[0] || startVersion
+      replaceDefVersion('event', target.id, pid, oldPayload, newPayload, earliest, startVersion, snapRemark.value)
+    })
+  }
+  /* 拉链表合并：closed segments 原样保留；active segments 用新配置替换 */
+  if (target.__ref) {
+    const oldRanges = target.refRanges || []
+    const closed = oldRanges.filter(r => r.to !== null)
+    const oldActiveByPid = {}
+    oldRanges.filter(r => r.to === null).forEach(r => {
+      if (!oldActiveByPid[r.productId]) oldActiveByPid[r.productId] = []
+      oldActiveByPid[r.productId].push(r)
+    })
+    const now = new Date().toISOString().slice(0, 16).replace('T', ' ')
+    const newActive = []
+    Object.entries({ ...snapRangesMap }).forEach(([pid, arr]) => {
+      if (!arr || !arr.length) return
+      arr.forEach(r => {
+        newActive.push({
+          productId: pid, from: r.from, to: r.to,
+          op: '编辑', remark: snapRemark.value.trim(), opAt: now
+        })
+      })
+      delete oldActiveByPid[pid] /* 该产品的活跃段已被新配置替换 */
+    })
+    /* 未在 snapRangesMap 出现的产品：保留原有活跃段不动 */
+    Object.values(oldActiveByPid).forEach(arr => arr.forEach(r => newActive.push(r)))
+    const merged = [...closed, ...newActive]
+    target.__ref.ranges = merged
+    target.refRanges = merged
+  }
+  snapVisible.value = false
+  message.success('已同步修改品类共享点位库，生效区间 + 变更备注已保存')
+}
+
+/* 3) 停用（拉链表模式）：关闭勾选产品的 active segment，写 op='停用' + remark + opAt；closed segment 成为不可变历史 */
+const stopVisible = ref(false)
+const stopTarget = ref(null)
+const stopVersions = reactive({})
+const stopChecks = reactive({})
+const stopRemark = ref('')
+const stopVersionOptions = (pid) => {
+  const vers = getProductVersions(pid)
+  const cur = ((stopTarget.value && stopTarget.value.refRanges) || []).filter(x => x.productId === pid && x.to === null)
+  if (!cur.length) return vers.map(v => ({ value: v, label: `${v} 起失效` }))
+  const startIdx = Math.max(...cur.map(x => vers.indexOf(x.from)))
+  return vers.slice(startIdx + 1).map(v => ({ value: v, label: `${v} 起失效` }))
+}
+const openStopModal = (record) => {
+  stopTarget.value = record
+  Object.keys(stopVersions).forEach(k => delete stopVersions[k])
+  Object.keys(stopChecks).forEach(k => delete stopChecks[k])
+  stopRemark.value = ''
+  formProductOptions.value.forEach(p => {
+    const vers = getProductVersions(p.value)
+    if (vers.length) {
+      stopVersions[p.value] = vers[vers.length - 1]
+      /* 默认只勾选「有活跃 segment(to===null)」的产品；已全停的产品默认不勾选 */
+      const hasActive = (record.refRanges || []).some(r => r.productId === p.value && r.to === null)
+      stopChecks[p.value] = hasActive
+    }
+  })
+  stopVisible.value = true
+}
+const confirmStop = () => {
+  const target = stopTarget.value
+  if (!target) return
+  if (!stopRemark.value.trim()) {
+    message.warning('请填写变更备注（用于变更追溯）')
+    return
+  }
+  const now = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  let anyActed = false
+  const ranges = (target.refRanges || []).map(x => {
+    /* 只关闭活跃 segment（to===null）；已关闭的 segment 不再动 */
+    if (stopChecks[x.productId] && stopVersions[x.productId] && x.to === null) {
+      anyActed = true
+      return { ...x, to: stopVersions[x.productId], op: '停用', remark: stopRemark.value.trim(), opAt: now }
+    }
+    return { ...x }
+  })
+  if (!anyActed) {
+    message.warning('勾选的产品中没有当前生效的区间（可能已全部停用）')
+    return
+  }
+  target.refRanges = ranges
+  if (target.__ref) target.__ref.ranges = ranges
+  stopVisible.value = false
+  message.success('已停用：勾选产品的活跃区间已关闭并写入变更记录')
+}
+
+/* 4) 启用（拉链表模式）：全停的 ref 可追加新的 active segment，写 op='启用' + remark + opAt */
+const enableVisible = ref(false)
+const enableTarget = ref(null)
+const enableFromVersions = reactive({})
+const enableChecks = reactive({})
+const enableRemark = ref('')
+const enableFromOptions = (pid) => {
+  /* 启用时从该产品第一个版本开始可选 */
+  return getProductVersions(pid).map(v => ({ value: v, label: v }))
+}
+const openEnableModal = (record) => {
+  enableTarget.value = record
+  Object.keys(enableFromVersions).forEach(k => delete enableFromVersions[k])
+  Object.keys(enableChecks).forEach(k => delete enableChecks[k])
+  enableRemark.value = ''
+  formProductOptions.value.forEach(p => {
+    const vers = getProductVersions(p.value)
+    if (vers.length) {
+      enableFromVersions[p.value] = vers[vers.length - 1] /* 默认选最新版本 */
+      enableChecks[p.value] = true
+    }
+  })
+  enableVisible.value = true
+}
+const confirmEnable = () => {
+  const target = enableTarget.value
+  if (!target) return
+  if (!enableRemark.value.trim()) {
+    message.warning('请填写变更备注（用于变更追溯）')
+    return
+  }
+  const now = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  const additions = []
+  formProductOptions.value.forEach(p => {
+    if (!enableChecks[p.value] || !enableFromVersions[p.value]) return
+    additions.push({
+      productId: p.value,
+      from: enableFromVersions[p.value],
+      to: null,
+      op: '启用',
+      remark: enableRemark.value.trim(),
+      opAt: now
+    })
+  })
+  if (!additions.length) {
+    message.warning('请至少勾选一个产品')
+    return
+  }
+  const ranges = [...(target.refRanges || []), ...additions]
+  target.refRanges = ranges
+  if (target.__ref) target.__ref.ranges = ranges
+  enableVisible.value = false
+  message.success(`已启用 ${additions.length} 个产品：新的生效区间已写入变更记录`)
+}
+
+/* 5) 变更记录 Drawer */
+const historyVisible = ref(false)
+const historyRanges = ref([])
+const historyObject = reactive({ type: '', name: '' })
+const openHistory = (record) => {
+  historyRanges.value = [...(record.refRanges || [])]
+  historyObject.type = '元事件'
+  historyObject.name = `${record.eventId} · ${record.name}`
+  historyVisible.value = true
 }
 
 /* 已绑定属性 */
@@ -1239,7 +1326,8 @@ const filteredPropertyList = computed(() => {
   const kw = propCodeKw.value.trim().toLowerCase()
   if (kw) {
     list = list.filter(p =>
-      (p.name || '').toLowerCase().includes(kw) ||
+      (p.physicalKey || '').toLowerCase().includes(kw) ||
+      (p.logicalId || '').toLowerCase().includes(kw) ||
       (p.displayName || '').toLowerCase().includes(kw)
     )
   }
@@ -1269,52 +1357,53 @@ const confirmAddProps = () => {
   }
 }
 
-/* 版本控制 */
-const inheritPrevVersion = () => {
-  if (versionHistoryData.value.length < 2) {
-    message.warning('暂无上一版本可继承')
-    return
+/* 列定义：品类事件库（字典层）为纯目录，不展示所属产品/生效区间/状态；
+ * 产品事件标准（契约层）以「引用」视角展示：所属产品 + 引用生效区间 + 标准状态 */
+const columns = computed(() => {
+  const inStandard = !!props.standard
+  const cols = [
+    { title: '事件ID', dataIndex: 'eventId', key: 'eventId', width: 180, customHeaderCell: () => ({ title: '事件唯一标识符，同一品类下的事件ID唯一，不可重复' }) },
+    { title: '事件名称', dataIndex: 'name', key: 'name', width: 140, customHeaderCell: () => ({ title: '业务可读的事件名称' }) },
+    { title: '事件类型', key: 'type', width: 90, customHeaderCell: () => ({ title: '通用=跨产品复用；自定义=绑定到具体产品' }) },
+    { title: '业务类型', key: 'businessType', width: 90, customHeaderCell: () => ({ title: '事件所属业务类型：IAP（内购）/ IAA（广告变现）/ 网赚' }) },
+    { title: '埋点平台', key: 'platforms', customHeaderCell: () => ({ title: '该事件采集的端，多 tag 展示' }) },
+    { title: '主题域', key: 'domain', width: 120, customHeaderCell: () => ({ title: '事件归属的主题域名称（挂载到主题域）' }) },
+    { title: '应用内事件', key: 'isAppEvent', width: 100, customHeaderCell: () => ({ title: '是否仅在 App 内可触发' }) }
+  ]
+  if (inStandard) {
+    const idx = cols.findIndex(c => c.key === 'domain')
+    cols.splice(idx + 1, 0, {
+      title: '所属产品',
+      key: 'products',
+      customHeaderCell: () => ({ title: '该事件在本标准引用中涉及的产品，取自引用区间' })
+    }, {
+      title: '生效版本',
+      key: 'refVersions',
+      width: 240,
+      customHeaderCell: () => ({ title: '每个产品上该事件的生效区间：起始版本（含）~ 结束版本（不含），「至今」表示持续生效' })
+    })
   }
-  const prev = versionHistoryData.value[1]
-  form.version = prev.version
-  form.versionStatus = prev.status
-  message.success(`已继承 ${prev.version} 配置`)
-}
-
-const publishCurrent = () => {
-  if (form.versionStatus === 'published') {
-    message.warning('当前版本已发布')
-    return
-  }
-  form.versionStatus = 'published'
-  form.status = 'published'
-  message.success('当前版本已发布')
-}
-
-/* 列定义 */
-const columns = [
-  { title: '事件ID', dataIndex: 'eventId', key: 'eventId', width: 180, customHeaderCell: () => ({ title: '事件唯一标识符，同一品类下的事件ID唯一，不可重复' }) },
-  { title: '事件名称', dataIndex: 'name', key: 'name', width: 140, customHeaderCell: () => ({ title: '业务可读的事件名称' }) },
-  { title: '事件类型', key: 'type', width: 90, customHeaderCell: () => ({ title: '通用=跨产品复用；自定义=绑定到具体产品' }) },
-  { title: '业务类型', key: 'businessType', width: 90, customHeaderCell: () => ({ title: '事件所属业务类型：IAP（内购）/ IAA（广告变现）/ 网赚' }) },
-  { title: '埋点平台', key: 'platforms', customHeaderCell: () => ({ title: '该事件采集的端，多 tag 展示' }) },
-  { title: '主题域', key: 'domain', width: 120, customHeaderCell: () => ({ title: '事件归属的主题域名称（挂载到主题域）' }) },
-  { title: '所属产品', key: 'products', customHeaderCell: () => ({ title: '事件归属的产品，可多选' }) },
-  // { title: '产品版本', key: 'productVersion', width: 100, customHeaderCell: () => ({ title: '自定义事件绑定的产品版本，通用事件显示 —' }) }, // 先隐藏
-  { title: '应用内事件', key: 'isAppEvent', width: 100, customHeaderCell: () => ({ title: '是否仅在 App 内可触发' }) },
-  { title: '状态', key: 'status', width: 90, customHeaderCell: () => ({ title: '已发布=正式生效；草稿=未上线' }) },
-  { title: '操作', key: 'action', width: 130, fixed: 'right', customHeaderCell: () => ({ title: '编辑 / 删除该事件（删除二次确认）' }) }
-]
+  cols.push({
+    title: '操作',
+    key: 'action',
+    width: inStandard ? 210 : 130,
+    fixed: 'right',
+    customHeaderCell: () => ({ title: inStandard ? '契约层：变更记录 / 编辑 / 启用或停用' : '字典层：编辑 / 删除' })
+  })
+  return cols
+})
 
 const boundPropColumns = [
-  { title: '属性名', dataIndex: 'name', key: 'name', customHeaderCell: () => ({ title: '已绑定属性的英文标识' }) },
+  { title: '属性编码', dataIndex: 'logicalId', key: 'logicalId', customHeaderCell: () => ({ title: '属性的编码，跨产品版本语义唯一（如 P_TYPE_100681）' }) },
+  { title: '映射属性编码', dataIndex: 'physicalKey', key: 'physicalKey', customHeaderCell: () => ({ title: '属性实际上报的字段名所映射的编码，可随生效区间变化（如 type / param1）' }) },
   { title: '显示名', dataIndex: 'displayName', key: 'displayName', customHeaderCell: () => ({ title: '属性的业务可读名称' }) },
   { title: '数据类型', key: 'dataType', width: 100, customHeaderCell: () => ({ title: '属性的数据类型' }) },
   { title: '操作', key: 'action', width: 80, customHeaderCell: () => ({ title: '解除该属性与事件的绑定' }) }
 ]
 
 const propModalColumns = [
-  { title: '属性编码', dataIndex: 'name', key: 'name' },
+  { title: '映射属性编码', dataIndex: 'physicalKey', key: 'physicalKey' },
+  { title: '属性编码', dataIndex: 'logicalId', key: 'logicalId', width: 150 },
   { title: '显示名', dataIndex: 'displayName', key: 'displayName' },
   { title: '类型', key: 'type', width: 90 },
   { title: '数据类型', key: 'dataType', width: 100 },
@@ -1323,6 +1412,16 @@ const propModalColumns = [
 </script>
 
 <style scoped>
+.snap-context-tip {
+  background: #e6f4ff;
+  border: 1px solid #91caff;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #0958d9;
+  line-height: 1.6;
+}
 .ev-prop-modal-filter {
   margin-bottom: 12px;
 }
@@ -1442,6 +1541,55 @@ const propModalColumns = [
 .ev-bind-table {
   margin: 12px 0;
 }
+.ev-range {
+  display: inline-block;
+  padding: 0 6px;
+  background: #f6f9ff;
+  border: 1px solid #e6efff;
+  border-radius: 4px;
+  color: #1677ff;
+  font-size: 12px;
+  line-height: 20px;
+  word-break: break-all;
+}
+.ev-ref-modal-head {
+  font-size: 14px;
+  color: #1e293b;
+  margin-bottom: 6px;
+}
+.ev-ref-modal-tip {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: #f6f9ff;
+  border: 1px solid #e6efff;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.7;
+}
+.ev-ref-modal-tip b { color: #1677ff; }
+.ev-ref-modal-product {
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: #475569;
+}
+.ev-picker-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.ev-stop-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.ev-stop-label {
+  width: 140px;
+  font-size: 13px;
+  color: #475569;
+}
 .ev-version-current {
   margin-bottom: 12px;
   display: flex;
@@ -1458,6 +1606,33 @@ const propModalColumns = [
   gap: 8px;
   margin-bottom: 16px;
 }
+.ev-picker-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 8px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ev-impact-summary {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #d6e4ff;
+  border-radius: 6px;
+  background: #f6f8ff;
+  color: #475569;
+  font-size: 12px;
+  line-height: 22px;
+}
+.ev-impact-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+.ev-impact-tags :deep(.ant-tag) { margin-inline-end: 0; }
 .ev-version-history {
   background: #fafafa;
   border: 1px solid #e8e8e8;
@@ -1499,21 +1674,12 @@ const propModalColumns = [
   font-weight: 600;
   color: #1677ff;
 }
-.import-tip {
-  margin-bottom: 16px;
-}
-.import-file-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.import-preview {
-  font-size: 13px;
-  color: #475569;
-}
 .anno-details ul {
   margin-top: 8px;
   padding-left: 18px;
   line-height: 1.8;
 }
+.rv-item { display: flex; align-items: center; gap: 6px; line-height: 22px; font-size: 12px; }
+.rv-prod { color: #475569; white-space: nowrap; }
+.rv-range { padding: 0 6px; border: 1px solid #d6e4ff; border-radius: 4px; background: #f6f8ff; color: #1677ff; white-space: nowrap; }
 </style>
