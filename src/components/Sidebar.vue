@@ -8,7 +8,7 @@
       mode="inline"
       :open-keys="openKeys"
       :selected-keys="[activeMenu]"
-      :default-open-keys="['team-report', 'ai-analyses', 'event-monitoring', 'meta-event']"
+      :default-open-keys="['team-report', 'bi-spec', 'ai-analyses', 'event-monitoring', 'meta-event']"
       @open-change="handleOpenChange"
       @select="handleSelect"
       class="menu"
@@ -50,6 +50,13 @@
         >
           <span>Local Ad Performance</span>
         </a-menu-item>
+      </a-sub-menu>
+
+      <a-sub-menu key="bi-spec" data-marker="侧边栏菜单-BI交互规范">
+        <template #title>
+          <span class="menu-icon">📐</span>
+          <span>BI交互规范</span>
+        </template>
         <a-menu-item
           key="bi-report-demo"
           data-marker="侧边栏菜单-BI报表交互规范Demo"
@@ -166,7 +173,7 @@ const router = useRouter()
 const route = useRoute()
 
 const activeMenu = ref('dashboard')
-const openKeys = ref(['team-report'])
+const openKeys = ref(['team-report', 'bi-spec'])
 
 watch(() => route.path, (path) => {
   /* 事件管理：三个子页签路由统一高亮单条菜单 */

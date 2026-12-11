@@ -1,7 +1,130 @@
 <template>
   <div class="bi-demo-root">
-    <!-- 顶部 Tab 切换：整体 Demo vs 控件交互 -->
+    <!-- 顶部 Tab 切换：设计目的 / 整体 Demo / 控件交互 -->
     <a-tabs v-model:activeKey="demoTab" size="large" class="bi-demo-tabs">
+      <a-tab-pane key="goal" tab="设计目的">
+        <div class="bi-goal" data-marker="BI报表Demo-设计目的-说明 BI 交互规范的优化目标与四项建设方向">
+          <div class="bi-goal-hero">
+            <h2 class="bi-goal-title">需求目的</h2>
+            <p class="bi-goal-lead">
+              从「简单看数的数据看板」，优化为「易理解、高交互、成熟的数据报表」。
+            </p>
+          </div>
+
+          <div class="bi-goal-list">
+            <div class="bi-goal-item">
+              <span class="bi-goal-index">01</span>
+              <div class="bi-goal-content">
+                <div class="bi-goal-item-title">形成 BI 中台统一交互规范</div>
+                <p class="bi-goal-desc">
+                  避免一个报表一套交互，进一步统一用户使用报表的操作习惯。
+                </p>
+              </div>
+            </div>
+
+            <div class="bi-goal-item">
+              <span class="bi-goal-index">02</span>
+              <div class="bi-goal-content">
+                <div class="bi-goal-item-title">完善报表口径与说明</div>
+                <p class="bi-goal-desc">
+                  降低各业务部门的理解偏差与误解，减少沟通成本。数据不光关注准确性、及时性、稳定性，还要提升可阅读性、统一口径、简化用户理解成本。
+                </p>
+
+                <details class="bi-case-fold" data-marker="BI报表Demo-设计目的-口径问题案例集-折叠查看4个真实问题案例">
+                  <summary>
+                    <span>问题案例（4）</span>
+                    <span class="bi-case-fold-hint">点击展开查看脱敏截图</span>
+                  </summary>
+
+                  <div class="bi-case-list">
+                    <div class="bi-case">
+                      <div class="bi-case-head">
+                        <span class="bi-case-no">案例 1</span>
+                        <span class="bi-case-title">取数口径没体现</span>
+                      </div>
+                      <p class="bi-case-desc">
+                        报表中 Revenue、Revenue 0 等核心指标没有在页面内说明统计口径，用户只能靠猜或反复追问「每天 Revenue 和 Revenue 0 分别怎么统计」。
+                      </p>
+                      <a-image
+                        :src="case1Img"
+                        :width="'100%'"
+                        class="bi-case-img"
+                        data-marker="BI报表Demo-设计目的-案例1截图-已脱敏，展示报表缺少指标口径说明"
+                      />
+                      <div class="bi-case-caption">截图已脱敏：报表内仅有指标值，无口径说明入口</div>
+                    </div>
+
+                    <div class="bi-case">
+                      <div class="bi-case-head">
+                        <span class="bi-case-no">案例 2</span>
+                        <span class="bi-case-title">同名指标在不同报表取数逻辑不一致</span>
+                      </div>
+                      <p class="bi-case-desc">
+                        同为 Revenue，Life Cost 与 Overview Report 取数逻辑不一致；Life Cost 的 Revenue 0 只能与 Overview Report 的 DNU Revenue 对上，用户无法判断差异来自用户范围还是口径定义。
+                      </p>
+                      <a-image
+                        :src="case2Img"
+                        :width="'100%'"
+                        class="bi-case-img"
+                        data-marker="BI报表Demo-设计目的-案例2截图-已脱敏，展示同名指标跨报表口径不一致"
+                      />
+                      <div class="bi-case-caption">截图已脱敏：同一指标名在两个报表中数值与用户范围不一致</div>
+                    </div>
+
+                    <div class="bi-case">
+                      <div class="bi-case-head">
+                        <span class="bi-case-no">案例 3</span>
+                        <span class="bi-case-title">事件报表数据公布范围不一致</span>
+                      </div>
+                      <p class="bi-case-desc">
+                        Event Report 与 Event Logs 的数据公布范围不同：Event Report 后台拉不到 10 月埋点数据。需在报表全局说明中明确数据公布范围、起止时间与更新频率。
+                      </p>
+                      <a-image
+                        :src="case3Img"
+                        :width="'100%'"
+                        class="bi-case-img"
+                        data-marker="BI报表Demo-设计目的-案例3截图-已脱敏，展示事件报表公布范围不一致"
+                      />
+                      <div class="bi-case-caption">截图已脱敏：事件报表查询范围与埋点数据公布范围不一致</div>
+                    </div>
+
+                    <div class="bi-case">
+                      <div class="bi-case-head">
+                        <span class="bi-case-no">案例 4</span>
+                        <span class="bi-case-title">取数来源不透明</span>
+                      </div>
+                      <p class="bi-case-desc">
+                        报表未说明指标的数据来源：哪些表取三方广告数据、哪些取本地事件点位、哪些是消耗买量设备的收入、哪些是全量设备的收入、哪些是订单 + 广告收入。需在全局说明中逐项标注每类指标的取数来源。
+                      </p>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <div class="bi-goal-item">
+              <span class="bi-goal-index">03</span>
+              <div class="bi-goal-content">
+                <div class="bi-goal-item-title">丰富多维度交互筛选</div>
+                <p class="bi-goal-desc">
+                  支持多维度、多组合排序的交互筛选，让数据更好地被使用起来。
+                </p>
+              </div>
+            </div>
+
+            <div class="bi-goal-item">
+              <span class="bi-goal-index">04</span>
+              <div class="bi-goal-content">
+                <div class="bi-goal-item-title">丰富图表类数据展示</div>
+                <p class="bi-goal-desc">
+                  补充更多图表类型的数据展示，让数据表达更直观、结论更易读。
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </a-tab-pane>
+
       <a-tab-pane key="page" tab="页面整体 Demo">
         <div class="bi-demo">
           <!-- Demo 页面说明 -->
@@ -85,75 +208,182 @@
     </div>
     </DemoSection>
 
-    <!-- 2. 【筛选区域】全局筛选栏（吸顶） -->
+    <!-- 2. 【全局筛选区域】全局筛选栏 -->
     <DemoSection
-      name="筛选区域"
-      subtitle="全局筛选条件 + 查询 / 重置"
-      intro="整页唯一全局筛选入口，对下方所有指标卡、图表与明细表同时生效。"
+      name="全局筛选区域"
+      subtitle="一行 4 个条件 · 最多 4 行 · 超过 12 个收纳"
+      intro="整页唯一全局筛选入口，对下方所有指标卡、图表与明细表同时生效；常用筛选维度参考「海外数据平台 - 公共维度表 - 数据维度」。"
       doc-ref="规范 5.1-5.5 / 4.4"
       :rules="filterRules"
       head-only
     >
-    <div class="bi-filter" data-marker="BI报表Demo-全局筛选栏-吸顶，左条件右操作，时间周期+日期联动">
-      <!-- 第一行：时间周期 + 日期 + 业务筛选 -->
-      <span class="bi-filter-label">时间周期</span>
-      <a-select
-        v-model:value="timePeriod"
-        :options="periodOptions"
-        style="width: 90px"
-        data-marker="BI报表Demo-时间周期筛选-日/周/月/季/年，切换后日期面板自动切换对应类型"
-      />
-      <span class="bi-filter-label">日期</span>
-      <a-range-picker
-        v-model:value="dateRange"
-        :picker="pickerType"
-        :allow-clear="false"
-        :presets="timePeriod === 'day' ? datePresets : null"
-        :show-time="false"
-        style="width: 300px"
-        data-marker="BI报表Demo-日期筛选-日模式下下拉面板内嵌10个快捷按钮；周/月/季/年无快捷按钮"
-      />
-      <!-- 业务筛选 -->
-      <a-select
-        v-model:value="filterProducts"
-        mode="multiple"
-        :options="productOptions"
-        placeholder="产品"
-        style="width: 200px"
-        :max-tag-count="2"
-        data-marker="BI报表Demo-产品筛选-多选，默认全部；变更后清空下级版本"
-      />
-      <a-select
-        v-model:value="filterVersions"
-        mode="multiple"
-        :options="versionOptions"
-        placeholder="产品版本"
-        style="width: 180px"
-        :max-tag-count="2"
-        data-marker="BI报表Demo-版本筛选-依赖产品，产品变更后清空"
-      />
-      <a-select
-        v-model:value="filterRegions"
-        mode="multiple"
-        :options="regionOptions"
-        placeholder="区域"
-        style="width: 160px"
-        :max-tag-count="2"
-        data-marker="BI报表Demo-区域筛选-多选，默认全部"
-      />
-      <div class="bi-filter-spacer"></div>
-      <a-button data-marker="BI报表Demo-重置-恢复默认筛选并立即查询" @click="handleReset">重置</a-button>
-      <a-button type="primary" :loading="querying" data-marker="BI报表Demo-查询-按当前筛选刷新全部图表与明细" @click="handleQuery">查询</a-button>
+    <div class="bi-filter" data-marker="BI报表Demo-全局筛选区域-筛选条件一行4个，操作按钮右对齐">
+      <div class="bi-filter-grid">
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">时间周期</span>
+          <a-select
+            v-model:value="timePeriod"
+            :options="periodOptions"
+            data-marker="BI报表Demo-时间周期筛选-日/周/月/季/年，切换后日期面板自动切换对应类型"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">日期</span>
+          <a-range-picker
+            v-model:value="dateRange"
+            :picker="pickerType"
+            :allow-clear="false"
+            :presets="timePeriod === 'day' ? datePresets : null"
+            :show-time="false"
+            data-marker="BI报表Demo-日期筛选-日模式下下拉面板内嵌10个快捷按钮；周/月/季/年无快捷按钮"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">产品组</span>
+          <a-select
+            v-model:value="filterAppCategories"
+            mode="multiple"
+            :options="appCategoryOptions"
+            placeholder="全部产品组"
+            :max-tag-count="2"
+            data-marker="BI报表Demo-产品组筛选-项目组织结构分类，控制产品品类范围"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">产品品类</span>
+          <a-select
+            v-model:value="filterProductCategories"
+            mode="multiple"
+            :options="productCategoryOptions"
+            placeholder="全部品类"
+            :max-tag-count="2"
+            data-marker="BI报表Demo-产品品类筛选-级联父级为产品组"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">产品</span>
+          <a-select
+            v-model:value="filterProducts"
+            mode="multiple"
+            :options="productOptions"
+            placeholder="全部产品"
+            :max-tag-count="2"
+            data-marker="BI报表Demo-产品筛选-多选，默认全部；变更后清空下级版本"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">产品版本</span>
+          <a-select
+            v-model:value="filterVersions"
+            mode="multiple"
+            :options="versionOptions"
+            placeholder="全部版本"
+            :max-tag-count="2"
+            data-marker="BI报表Demo-版本筛选-依赖产品，产品变更后清空"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">国家</span>
+          <a-select
+            v-model:value="filterCountries"
+            mode="multiple"
+            :options="countryOptions"
+            placeholder="全部国家"
+            :max-tag-count="2"
+            data-marker="BI报表Demo-国家筛选-级联父级为产品与版本"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">语言</span>
+          <a-select
+            v-model:value="filterLangs"
+            mode="multiple"
+            :options="langOptions"
+            placeholder="全部语言"
+            :max-tag-count="2"
+            data-marker="BI报表Demo-语言筛选-应用语言设置"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">用户类型</span>
+          <a-select
+            v-model:value="filterUserTypes"
+            mode="multiple"
+            :options="userTypeOptions"
+            placeholder="全部用户类型"
+            :max-tag-count="2"
+            data-marker="BI报表Demo-用户类型筛选-新用户/老用户"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">投放平台</span>
+          <a-select
+            v-model:value="filterAdSources"
+            mode="multiple"
+            :options="adSourceOptions"
+            placeholder="全部投放平台"
+            :max-tag-count="2"
+            data-marker="BI报表Demo-投放平台筛选-Google/Facebook/TikTok 等"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">渠道</span>
+          <MultiTransferSelect
+            v-model:value="filterChannels"
+            v-model:excluded="filterChannelExcluded"
+            :options="channelOptions"
+            placeholder="全部渠道"
+            :max-tag-count="1"
+            marker="BI报表Demo-渠道筛选-左待选右已选多选下拉，支持排除模式（应用分发渠道与买量渠道）"
+          />
+        </div>
+        <div class="bi-filter-item">
+          <span class="bi-filter-label">广告类型</span>
+          <a-select
+            v-model:value="filterAdTypes"
+            mode="multiple"
+            :options="adTypeOptions"
+            placeholder="全部广告类型"
+            :max-tag-count="2"
+            data-marker="BI报表Demo-广告类型筛选-开屏/插屏/激励视频等"
+          />
+        </div>
+      </div>
 
-      <!-- 第二行：快捷按钮（6 个常用快捷，点击后同时切周期 + 设日期） -->
-      <div class="bi-filter-quick" data-marker="BI报表Demo-快捷按钮-点击后自动切换时间周期并填入对应日期范围">
-        <a-segmented
-          v-model:value="activeQuickKey"
-          :options="quickSegOptions"
-          size="small"
-          data-marker="BI报表Demo-快捷按钮组-今天/昨天/近7天/近30天/本月/本年"
-          @change="handleQuickChange"
-        />
+      <div class="bi-filter-source">
+        常用筛选维度参考：「海外数据平台 - 公共维度表 - 数据维度」，按维度分类分组、按级联父级排列。
+      </div>
+
+      <!-- 操作区：其他筛选 / 重置 / 查询，右对齐 -->
+      <div class="bi-filter-actions">
+        <a-popover trigger="click" placement="bottomRight" overlay-class-name="bi-filter-more-pop">
+          <template #content>
+            <div class="bi-filter-more">
+              <div class="bi-filter-more-hint">维度来源：「海外数据平台 - 公共维度表 - 数据维度」</div>
+              <div v-for="group in moreFilterGroups" :key="group.title" class="bi-filter-more-group">
+                <div class="bi-filter-more-title">{{ group.title }}</div>
+                <div class="bi-filter-more-grid">
+                  <div v-for="item in group.items" :key="item.key" class="bi-filter-item">
+                    <span class="bi-filter-label">{{ item.label }}</span>
+                    <a-select
+                      v-model:value="moreFilterValues[item.key]"
+                      mode="multiple"
+                      :options="item.options"
+                      placeholder="全部"
+                      :max-tag-count="1"
+                      :data-marker="'BI报表Demo-其他筛选-' + group.title + '-' + item.label"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+          <a-button data-marker="BI报表Demo-其他筛选-筛选条件超过12个时，收纳未平铺的次要条件">
+            其他筛选
+          </a-button>
+        </a-popover>
+        <a-button data-marker="BI报表Demo-重置-重置全局筛选区域并立即查询" @click="handleReset">重置</a-button>
+        <a-button type="primary" :loading="querying" data-marker="BI报表Demo-查询-按当前筛选刷新全部图表与明细" @click="handleQuery">查询</a-button>
       </div>
     </div>
     </DemoSection>
@@ -161,27 +391,62 @@
     <!-- 3. 【指标卡区域】 -->
     <DemoSection
       name="指标卡区域"
-      subtitle="核心指标 + 环比"
-      intro="用 3~6 张卡片先给结论，保证用户不滚屏也能看到本页最重要的数字。"
+      subtitle="按需添加 · 关键指标 · 一行不超过 4 个 · 最多 2 行"
+      intro="按需添加，只展示本页最关键的指标；一行不超过 4 个，最多 2 行，保证首屏能读完结论。"
       doc-ref="规范 3.3 / 8"
       :rules="kpiRules"
     >
-    <div class="bi-kpi-row" data-marker="BI报表Demo-指标卡区-4个核心指标，含环比">
-      <div v-for="kpi in kpis" :key="kpi.key" class="bi-kpi" :data-marker="'BI报表Demo-指标卡-' + kpi.label">
-        <div class="bi-kpi-label">{{ kpi.label }}</div>
-        <div class="bi-kpi-value">{{ kpi.value }}</div>
-        <div class="bi-kpi-delta" :class="kpi.up ? 'up' : 'down'">
-          <span>{{ kpi.up ? '▲' : '▼' }}</span> {{ kpi.delta }} <span class="bi-kpi-cmp">环比</span>
+    <div class="bi-kpi-row" data-marker="BI报表Demo-指标卡区-按需添加，最多2行、每行不超过4个，含数值/趋势/柱状/环形/进度等样式">
+      <div
+        v-for="kpi in kpis"
+        :key="kpi.key"
+        class="bi-kpi"
+        :data-marker="'BI报表Demo-指标卡-' + kpi.label + '-' + kpi.typeLabel"
+      >
+        <div class="bi-kpi-head">
+          <span class="bi-kpi-label">{{ kpi.label }}</span>
+          <a-tooltip :title="kpi.tip">
+            <span class="bi-info">ⓘ</span>
+          </a-tooltip>
+        </div>
+        <div class="bi-kpi-main">
+          <div class="bi-kpi-value">{{ kpi.value }}</div>
+          <div v-if="kpi.type === 'ring'" class="bi-kpi-ring" :style="ringStyle(kpi.percent)"></div>
+        </div>
+        <svg
+          v-if="kpi.type === 'spark'"
+          class="bi-kpi-spark"
+          viewBox="0 0 120 32"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <polygon :points="kpi.areaPoints" fill="rgba(124, 92, 255, 0.14)" />
+          <polyline :points="kpi.sparkPoints" fill="none" stroke="#7c5cff" stroke-width="2" />
+        </svg>
+        <div v-if="kpi.type === 'bars'" class="bi-kpi-bars" aria-hidden="true">
+          <span v-for="(h, i) in kpi.bars" :key="i" :style="{ height: h + '%' }"></span>
+        </div>
+        <div v-if="kpi.type === 'progress'" class="bi-kpi-progress">
+          <div class="bi-kpi-progress-track">
+            <div class="bi-kpi-progress-fill" :style="{ width: kpi.percent + '%' }"></div>
+            <span class="bi-kpi-progress-target" style="left: 80%"></span>
+          </div>
+        </div>
+        <div class="bi-kpi-foot">
+          <span class="bi-kpi-delta" :class="kpi.up ? 'up' : 'down'">
+            <span>{{ kpi.up ? '▲' : '▼' }}</span> {{ kpi.delta }} <span class="bi-kpi-cmp">环比</span>
+          </span>
+          <span v-if="kpi.helper" class="bi-kpi-helper">{{ kpi.helper }}</span>
         </div>
       </div>
     </div>
     </DemoSection>
 
-    <!-- 4. 【图表区域】 -->
+    <!-- 4. 【图表数据区域】 -->
     <DemoSection
-      name="图表区域"
-      subtitle="主图 + 结构对比 + 占比"
-      intro="按「趋势 → 结构 → 占比」的阅读顺序组织图表，首屏只保留一个主图。"
+      name="图表数据区域"
+      subtitle="非必须 · 需要展示图表统计时使用"
+      intro="按需展示：仅当报表需要呈现图表统计时使用，按「趋势 → 结构 → 占比」组织；每张图可在卡片内做局部筛选，只影响当前图表。"
       doc-ref="规范 4.3 / 7"
       :rules="chartRules"
     >
@@ -189,12 +454,28 @@
       <!-- 主图：整行趋势 -->
       <div class="bi-card bi-card-full" data-marker="BI报表Demo-主图卡-Revenue趋势，整行320px，首屏唯一焦点">
         <div class="bi-card-head">
-          <span class="bi-card-title">Revenue 趋势</span>
-          <a-tooltip title="按天汇总的广告收入（USD），统计口径见《指标字典》">
+          <span class="bi-card-title">{{ trendSeries.name }} 趋势</span>
+          <a-tag
+            v-if="localFilters.trend"
+            closable
+            class="bi-local-tag"
+            data-marker="BI报表Demo-主图局部筛选标签-点击×清除当前图表局部条件"
+            @close="clearLocalFilter('trend')"
+          >
+            局部：{{ localFilters.trend }}
+          </a-tag>
+          <a-tooltip title="当前指标按天汇总；切换局部筛选的指标后，标题与单位同步变化">
             <span class="bi-info">ⓘ</span>
           </a-tooltip>
           <div class="bi-card-spacer"></div>
-          <span class="bi-unit">单位：$</span>
+          <button
+            class="bi-local-btn"
+            data-marker="BI报表Demo-主图局部筛选-打开当前图表专属筛选弹窗，仅影响本图"
+            @click="openLocalFilter('trend')"
+          >
+            局部筛选
+          </button>
+          <span class="bi-unit">单位：{{ trendSeries.unit || '次' }}</span>
           <span class="bi-updated">数据更新至 {{ updatedAt }}</span>
         </div>
         <div class="bi-chart-body">
@@ -221,7 +502,23 @@
       <div class="bi-card bi-card-half" data-marker="BI报表Demo-结构对比图-各产品Revenue柱状图，同排等高">
         <div class="bi-card-head">
           <span class="bi-card-title">各产品 Revenue</span>
+          <a-tag
+            v-if="localFilters.bars"
+            closable
+            class="bi-local-tag"
+            data-marker="BI报表Demo-结构对比图局部筛选标签-点击×清除当前图表局部条件"
+            @close="clearLocalFilter('bars')"
+          >
+            局部：{{ localFilters.bars }}
+          </a-tag>
           <div class="bi-card-spacer"></div>
+          <button
+            class="bi-local-btn"
+            data-marker="BI报表Demo-结构对比图局部筛选-打开当前图表专属筛选弹窗，仅影响本图"
+            @click="openLocalFilter('bars')"
+          >
+            局部筛选
+          </button>
           <a-dropdown>
             <span class="bi-more" data-marker="BI报表Demo-图表卡菜单-导出图片/导出数据">⋯</span>
             <template #overlay>
@@ -247,7 +544,23 @@
       <div class="bi-card bi-card-half" data-marker="BI报表Demo-占比图-广告类型收入占比环图，分类不超过5个">
         <div class="bi-card-head">
           <span class="bi-card-title">广告类型收入占比</span>
+          <a-tag
+            v-if="localFilters.pie"
+            closable
+            class="bi-local-tag"
+            data-marker="BI报表Demo-占比图局部筛选标签-点击×清除当前图表局部条件"
+            @close="clearLocalFilter('pie')"
+          >
+            局部：{{ localFilters.pie }}
+          </a-tag>
           <div class="bi-card-spacer"></div>
+          <button
+            class="bi-local-btn"
+            data-marker="BI报表Demo-占比图局部筛选-打开当前图表专属筛选弹窗，仅影响本图"
+            @click="openLocalFilter('pie')"
+          >
+            局部筛选
+          </button>
           <span class="bi-unit">单位：%</span>
         </div>
         <div class="bi-chart-body">
@@ -263,6 +576,69 @@
     </div>
     </DemoSection>
 
+    <!-- 图表局部筛选弹窗：只作用于当前图表 -->
+    <a-modal
+      v-model:open="localFilterOpen"
+      :title="localFilterTitle + ' · 筛选条件'"
+      :width="520"
+      :mask-closable="false"
+      data-marker="BI报表Demo-图表局部筛选弹窗-仅作用于当前图表，支持取消/重置/确定"
+    >
+      <div class="bi-local-form">
+        <div class="bi-local-field">
+          <span class="bi-local-label">日期</span>
+          <a-range-picker
+            v-model:value="localFilterDraft"
+            :allow-clear="false"
+            format="YYYY年MM月DD日"
+            :placeholder="['开始日期', '结束日期']"
+            style="width: 100%"
+            data-marker="BI报表Demo-图表局部筛选-日期范围，仅在当前图表内生效"
+          />
+        </div>
+        <div v-if="localFilterKey === 'trend'" class="bi-local-field bi-local-field-row">
+          <span class="bi-local-label">指标</span>
+          <a-radio-group v-model:value="localFilterMetric" size="small">
+            <a-radio-button value="revenue">Revenue</a-radio-button>
+            <a-radio-button value="impressions">展示量</a-radio-button>
+            <a-radio-button value="ecpm">ECPM</a-radio-button>
+          </a-radio-group>
+        </div>
+        <div v-else-if="localFilterKey === 'bars'" class="bi-local-field">
+          <span class="bi-local-label">产品（多选）</span>
+          <a-select
+            v-model:value="localFilterProducts"
+            mode="multiple"
+            :options="productOptions"
+            placeholder="全部产品"
+            :max-tag-count="2"
+            style="width: 100%"
+            data-marker="BI报表Demo-图表局部筛选-结构对比图按产品二次过滤"
+          />
+        </div>
+        <div v-else-if="localFilterKey === 'pie'" class="bi-local-field">
+          <span class="bi-local-label">广告类型（多选）</span>
+          <a-select
+            v-model:value="localFilterAdTypes"
+            mode="multiple"
+            :options="adTypeOptions"
+            placeholder="全部广告类型"
+            :max-tag-count="2"
+            style="width: 100%"
+            data-marker="BI报表Demo-图表局部筛选-占比图按广告类型二次过滤"
+          />
+        </div>
+        <div class="bi-local-hint">
+          该条件仅作用于「{{ localFilterTitle }}」，不影响其他图表与全局筛选。
+        </div>
+      </div>
+      <template #footer>
+        <a-button data-marker="BI报表Demo-局部筛选-取消，不保存本次条件" @click="localFilterOpen = false">取消</a-button>
+        <a-button data-marker="BI报表Demo-局部筛选-重置当前图表筛选条件" @click="resetLocalFilterDraft">重置</a-button>
+        <a-button type="primary" data-marker="BI报表Demo-局部筛选-确定并仅刷新当前图表" @click="confirmLocalFilter">确定</a-button>
+      </template>
+    </a-modal>
+
     <!-- 5. 【明细表区域】 -->
     <DemoSection
       name="明细表区域"
@@ -271,42 +647,146 @@
       doc-ref="规范 9"
       :rules="tableRules"
     >
-    <div class="bi-card bi-table-card" data-marker="BI报表Demo-明细表-支持排序/分页10-20-50-100/指标列口径说明">
-      <div class="bi-card-head">
+    <div class="bi-card bi-table-card" data-marker="BI报表Demo-明细表-支持维度分组、冻结维度、自定义字段、组内排序与导出">
+      <div class="bi-card-head bi-table-head">
         <span class="bi-card-title">明细数据</span>
-        <span class="bi-table-tip">点击图表分类可作为临时筛选，此处同步展示</span>
+        <span class="bi-table-meta">统计区间：{{ tableRangeText }} · 单位：$</span>
+        <span class="bi-table-updated">数据更新时间：{{ updatedAt }} 08:00</span>
         <div class="bi-card-spacer"></div>
         <a-tag v-if="activeDrill" closable data-marker="BI报表Demo-临时筛选标签-清除图表联动筛选" @close="clearDrill">
           图表筛选：{{ activeDrill }}
         </a-tag>
       </div>
+
+      <div class="bi-table-toolbar">
+        <div class="bi-toolbar-left">
+          <span class="bi-toolbar-label">数据维度（多选）</span>
+          <a-select
+            v-model:value="selectedDims"
+            mode="multiple"
+            :options="dimensionOptions"
+            :max-tag-count="2"
+            class="bi-dim-select"
+            placeholder="选择分组维度"
+            data-marker="BI报表Demo-明细表数据维度-多选控制分组维度，与顶部筛选的数据范围区分"
+          />
+          <a-checkbox
+            v-model:checked="freezeDims"
+            data-marker="BI报表Demo-冻结维度项-控制已选维度列是否左固定"
+          >
+            冻结维度项
+          </a-checkbox>
+        </div>
+        <div class="bi-toolbar-right">
+          <a-button
+            data-marker="BI报表Demo-自定义字段-控制指标列显示隐藏"
+            @click="openFieldModal"
+          >
+            自定义字段
+          </a-button>
+          <a-button
+            type="primary"
+            data-marker="BI报表Demo-导出数据-按当前维度、字段与排序导出 Excel"
+            @click="handleExportTable"
+          >
+            导出数据
+          </a-button>
+        </div>
+      </div>
+
+      <div v-if="sortChain.length" class="bi-sort-hint">
+        <span>当前排序：{{ sortChainText }}</span>
+        <a data-marker="BI报表Demo-清除排序-移除全部排序链路" @click="clearSorts">清除排序</a>
+      </div>
+
       <a-table
         :columns="tableColumns"
-        :data-source="tableRows"
+        :data-source="sortedTableRows"
         row-key="id"
         size="middle"
+        :scroll="{ x: 1100 }"
         :pagination="{ pageSize: 20, showSizeChanger: true, pageSizeOptions: ['10', '20', '50', '100'], showTotal: (t) => `共 ${t} 条` }"
-        data-marker="BI报表Demo-明细表-维度列左固定，指标列可排序"
+        data-marker="BI报表Demo-明细表-维度列左固定，列头提供排序菜单"
       >
+        <template #headerCell="{ column }">
+          <div class="bi-th">
+            <span class="bi-th-title" :title="column.tip">{{ column.title }}</span>
+            <a-dropdown :trigger="['click']" placement="bottomRight">
+              <span
+                class="bi-th-sort"
+                :class="{ 'is-active': sortIndexOf(column.key) }"
+                :data-marker="'BI报表Demo-列头排序-' + column.title + '-不排序/升降序/组内升降序'"
+                @click.stop
+              >
+                <span v-if="sortIndexOf(column.key)" class="bi-th-sort-no">{{ sortIndexOf(column.key) }}</span>
+                <span v-else class="bi-th-sort-icon">⇅</span>
+              </span>
+              <template #overlay>
+                <a-menu @click="(info) => applySort(column.key, info.key)">
+                  <a-menu-item key="none">不排序</a-menu-item>
+                  <a-menu-item key="asc">升序 ↑</a-menu-item>
+                  <a-menu-item key="desc">降序 ↓</a-menu-item>
+                  <a-menu-item key="groupAsc">组内升序</a-menu-item>
+                  <a-menu-item key="groupDesc">组内降序</a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
+          </div>
+        </template>
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'revenue'">{{ fmtMoney(record.revenue) }}</template>
+          <template v-if="column.key === 'product'">{{ record.productMasked }}</template>
+          <template v-else-if="column.key === 'revenue' || column.key === 'spend'">{{ fmtMoney(record[column.key]) }}</template>
           <template v-else-if="column.key === 'ecpm'">{{ fmtMoney(record.ecpm) }}</template>
-          <template v-else-if="column.key === 'fillRate'">{{ fmtPct(record.fillRate) }}</template>
+          <template v-else-if="column.key === 'fillRate' || column.key === 'completionRate'">
+            {{ fmtPct(record[column.key]) }}
+          </template>
           <template v-else-if="column.key === 'impressions'">{{ fmtNum(record.impressions) }}</template>
         </template>
       </a-table>
     </div>
+
+    <!-- 自定义字段弹窗 -->
+    <a-modal
+      v-model:open="fieldModalOpen"
+      title="自定义字段"
+      :width="420"
+      data-marker="BI报表Demo-自定义字段弹窗-勾选控制指标列显示隐藏"
+    >
+      <div class="bi-field-hint">勾选需要展示的指标列，维度列不受影响。</div>
+      <a-checkbox
+        v-for="m in metricDefs"
+        :key="m.key"
+        class="bi-field-item"
+        :checked="!draftHidden.includes(m.key)"
+        @change="(e) => toggleDraftField(m.key, e.target.checked)"
+      >
+        {{ m.title }}
+      </a-checkbox>
+      <template #footer>
+        <a-button @click="resetFieldConfig">重置</a-button>
+        <a-button @click="fieldModalOpen = false">取消</a-button>
+        <a-button type="primary" @click="applyFieldConfig">确定</a-button>
+      </template>
+    </a-modal>
     </DemoSection>
 
     <details class="anno-details">
       <summary>📌 交互说明</summary>
       <ul>
-        <li>BI报表Demo-页面结构：Demo说明 → 顶部信息栏 → 吸顶筛选栏 → 指标卡 → 图表（主图整行 + 两个半宽）→ 明细表</li>
+        <li>BI报表Demo-页面结构：Demo说明 → 顶部信息栏 → 全局筛选区域 → 指标卡 → 图表（主图整行 + 两个半宽）→ 明细表</li>
+        <li>BI报表Demo-指标卡区：按需添加，一行不超过 4 个、最多 2 行；示例覆盖纯数值、迷你趋势、迷你柱状、环形进度、进度条、辅助信息六种卡片样式</li>
         <li>BI报表Demo-数据期筛选：时间周期（日/周/月/季/年）+ 日期 picker 联动；切换周期时日期面板自动切换，各周期有专属默认值</li>
         <li>BI报表Demo-日期快捷按钮：10 个按钮内嵌于日期 picker 下拉面板，点击自动切换到对应周期并填好范围</li>
         <li>BI报表Demo-查询：复杂报表采用「点击查询」触发，按钮 loading 期间禁止重复提交</li>
         <li>BI报表Demo-级联：产品变更后清空已选版本，父级为空时子级禁用</li>
         <li>BI报表Demo-图表联动：点击柱状图或环图的分类，可同步为明细表临时筛选，可清除</li>
+        <li>BI报表Demo-图表局部筛选：每张图表卡可单独打开「图表名称 · 筛选条件」弹窗，确定后仅刷新当前图表并显示局部条件标签</li>
+        <li>BI报表Demo-明细表数据维度：多选控制分组维度，勾选维度按父子顺序固定在最左侧；与顶部筛选的数据范围控制区分</li>
+        <li>BI报表Demo-冻结维度项：控制维度列是否左固定，取消后随表格横向滚动</li>
+        <li>BI报表Demo-列头排序：每列提供不排序 / 升序 / 降序 / 组内升序 / 组内降序，可叠加多次组内排序并显示优先级</li>
+        <li>BI报表Demo-排序示例：渠道升序 → 完播率组内升序 → 实际消耗组内降序，用于筛选组内完播率高但消耗低的渠道</li>
+        <li>BI报表Demo-自定义字段：控制指标列显示 / 隐藏，维度列不受影响</li>
+        <li>BI报表Demo-导出数据：按当前维度、可见字段与排序结果导出 Excel（CSV）</li>
         <li>BI报表Demo-数值格式：金额千分位 2 位小数，百分比 2 位小数，空值显示「—」</li>
       </ul>
     </details>
@@ -321,7 +801,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import * as echarts from 'echarts'
 import dayjs from 'dayjs'
@@ -333,9 +813,13 @@ dayjs.extend(localeData)
 dayjs.locale('zh-cn')
 import DemoSection from './DemoSection.vue'
 import SelectWidget from './SelectWidget.vue'
+import case1Img from './assets/cases/case1.png'
+import case2Img from './assets/cases/case2.png'
+import case3Img from './assets/cases/case3.png'
+import MultiTransferSelect from '../../components/MultiTransferSelect.vue'
 
 /* ==================== 顶部 Tab ==================== */
-const demoTab = ref('page')
+const demoTab = ref('goal')
 
 /* ==================== 各交互区域的规则说明（侧滑抽屉内容） ==================== */
 const topRules = [
@@ -372,20 +856,32 @@ const filterRules = [
   {
     title: '排列顺序',
     items: [
-      '左侧筛选项按「数据期（时间周期 + 日期）→ 组织（产品 / 版本）→ 区域」排列，左对齐并允许换行。',
-      '右侧固定操作区：重置（Default）在左、查询（Primary）在最右，不随筛选条件换行。',
-      '数据期筛选由两个控件紧邻串联：时间周期下拉 120px + 日期范围 picker 280~320px，中间留 8px 间距。',
-      '其他筛选项宽度：产品 200px、版本 180px、区域 160px；筛选项建议不超过 6 个。'
+      '筛选项取自「海外数据平台 - 公共维度表 - 数据维度」，按维度分类聚合、按级联父级顺序排列。',
+      '筛选项按「数据期 → 组织 → 业务维度」顺序平铺，一行固定 4 个，最多 4 行。',
+      '筛选条件超过 12 个时，超出部分收纳到「其他筛选」浮层，并在浮层内保留维度分类标题。',
+      '每项采用「label 在上 + 控件占满整格」；数据期由时间周期与日期两个紧邻控件组成，共占两格。',
+      '「其他筛选」仅在存在被收纳的条件时显示；浮层内条件按两列排布。'
+    ]
+  },
+  {
+    title: '操作区（右对齐）',
+    items: [
+      '常见 3 个按钮，固定在筛选条件下方并靠右对齐：其他筛选 → 重置 → 查询（Primary 最右）。',
+      '其他筛选：展开未平铺的次要条件，仅筛选条件多时可见。',
+      '重置：重置整个全局筛选区域的全部条件为默认值，并立即查询。',
+      '查询：按当前全局筛选刷新指标卡、图表与明细表；查询期间 loading 且禁止重复点击。'
     ]
   },
   {
     title: '数据期筛选',
     items: [
-      '第一行两个控件各带 label：「时间周期」下拉（日 / 周 / 月 / 季 / 年，默认「日」）+ 「日期」范围选择器。',
+      '时间周期下拉（日 / 周 / 月 / 季 / 年，默认「日」）+ 日期范围选择器，两者紧邻联动。',
       '切换周期时，日期 picker 的面板类型（日/双月/双年月份网格/双年Q网格/10年组）与输入框显示格式自动联动切换。',
       '各周期默认值：日=近 7 天、周=当前周第一天至今、月=当前月第一天至今、季=当前季第一天至今、年=当前年第一天至今。',
-      '快捷按钮**仅「日」周期显示**：日期 picker 下拉面板内嵌 10 个 presets；筛选栏底部另提供 6 个 segmented 快捷按钮（今天/昨天/近7天/近30天/本月/本年），点击同时切周期 + 填范围。',
-      '周 / 月 / 季 / 年周期下，日期面板不显示快捷按钮（避免单日粒度文案与高粒度周期语义冲突）。'
+      '快捷按钮**仅「日」周期显示**：日期 picker 下拉面板内嵌 10 个 presets（今天/昨天/前天/近一周/近 30 天/近 60 天/近 90 天/上个月/本月/本年）。',
+      '周 / 月 / 季 / 年周期下，日期面板不显示快捷按钮（避免单日粒度文案与高粒度周期语义冲突）。',
+      '对图表的影响：日周期按间隔自适应刻度（<20 天一天一刻度、20~59 天两天一刻度、≥60 天动态填充且刻度数≥4）；周 / 月 / 季 / 年每个自然周期一个刻度，起止周期补齐后图表首尾完整不断点。',
+      '对数据表格的影响：行分组与图表一致（每天 / 每自然周 / 每自然月 / 每季 / 每年一行），起止周期补齐行照常展示；求和类正常汇总，均值 / 比率类当前周期只统计到结束日期，无数据显示「—」。'
     ]
   },
   {
@@ -397,10 +893,9 @@ const filterRules = [
     ]
   },
   {
-    title: '重置与吸顶',
+    title: '滚动',
     items: [
-      '重置恢复全部筛选项到默认值（周期回到「日」、日期近 7 天），并立即按默认值查询。',
-      '筛选栏吸顶（top: 0，z-index 20），滚动时始终可见；高度建议 56~72px。'
+      '全局筛选区域不吸顶，随页面正常滚动；高度随条件行数自适应（条件区最多 4 行 + 一行操作区）。'
     ]
   }
 ]
@@ -409,15 +904,27 @@ const kpiRules = [
   {
     title: '数量与布局',
     items: [
-      '3~6 个指标卡等宽排成一行；超过 6 个时拆行或改为表格展示。',
-      '卡片圆角 8px、内边距 16px，与图表卡片保持同一 16px 间距。'
+      '指标卡按需添加，只放本页最关键的指标，不作为固定必需区域。',
+      '一行不超过 4 个，最多 2 行（即不超过 8 个）；超出时应收敛指标或改用明细表。',
+      '同一行卡片等宽等高、顶部对齐，间距与图表卡片保持一致（16px）；窄屏下降为两列。'
+    ]
+  },
+  {
+    title: '卡片样式（按指标特性选择）',
+    items: [
+      '纯数值卡：指标名 + 主数值 + 环比 / 同比，用于收入、DAU 等单一结论型指标。',
+      '数值 + 迷你趋势：主数值下方叠加面积 / 折线，用于看短期走势（如 DAU、IAA 收入）。',
+      '数值 + 迷你柱状：用于波动明显、按周期对比的指标（如 eCPM、展示量）。',
+      '数值 + 环形进度：用于填充率、达成率等百分比型指标，环内留白不重复写数值。',
+      '数值 + 进度条：用于目标完成度类指标，需标注目标基准线。',
+      '数值 + 辅助信息：主指标旁补充日均、目标等次要口径，避免再拆一张卡。'
     ]
   },
   {
     title: '内容结构',
     items: [
-      '指标名 12px 灰色 + 主数值 24px 加粗 + 环比 / 同比（箭头 + 百分比）。',
-      '同比缺失时显示「—」，不得显示 0%，避免误导。'
+      '基础结构：指标名（12px 灰，带 ⓘ 口径说明）+ 主数值（24px 加粗）+ 对比值（箭头 + 百分比）。',
+      '同比 / 环比缺失时显示「—」，不得显示 0%，避免误导。'
     ]
   },
   {
@@ -433,6 +940,7 @@ const chartRules = [
   {
     title: '位置与尺寸',
     items: [
+      '图表数据区域为非必须区域，仅当报表需要展示图表统计时使用；纯明细类报表可不展示。',
       '首屏只允许 1 个主图，通常为时间趋势，整行展示、高度 320px。',
       '同一行最多 3 个图表且等高：标准图 280px、迷你图 160px；宽度不足时按 3 → 2 → 1 降级。',
       '阅读顺序为左上到右下：总体趋势 → 结构对比 → 占比分布。'
@@ -455,6 +963,15 @@ const chartRules = [
     ]
   },
   {
+    title: '局部筛选',
+    items: [
+      '每张图表卡标题栏提供「局部筛选」入口，用于用户对单张图表做二次过滤（如只看某段日期）。',
+      '弹窗标题为「图表名称 · 筛选条件」，仅包含该图表支持的局部维度，不重复全局筛选。',
+      '确定后只刷新当前图表，卡片标题旁显示可关闭的局部条件标签，不影响其他图表与全局筛选。',
+      '弹窗底部按钮顺序固定为：取消 → 重置 → 确定；重置只恢复当前图表的局部条件。'
+    ]
+  },
+  {
     title: '状态与格式',
     items: [
       '加载中、无数据、加载失败三种状态以遮罩覆盖图表区，容器高度保持不变。',
@@ -466,24 +983,50 @@ const chartRules = [
 
 const tableRules = [
   {
-    title: '列与排序',
+    title: '标题与说明',
     items: [
-      '前 1~2 个维度列左固定，操作列右固定；数值列支持排序，默认按核心指标降序。',
-      '指标列必须在表头提供 title 说明计算口径（如 ECPM = Revenue / 展示量 × 1000）。'
+      '明细区域必须有「明细数据」标题，并在标题行给出统计区间、单位（如 单位：$）与数据更新时间。',
+      '产品、账户等敏感名称需脱敏展示（如 产品-01 / 前三位 + ***），不影响分组与排序。',
+      '列头通过 ⓘ 或 title 说明指标口径，例如 ECPM = Revenue / 展示量 × 1000。'
     ]
   },
   {
-    title: '分页',
+    title: '数据维度',
+    items: [
+      '顶部筛选控制「数据范围」，数据维度控制「分组维度」，两者职责不同，不可混用。',
+      '数据维度（多选）勾选后，对应维度列默认固定在最左侧；维度顺序按父子集顺序排列（日期 → 产品 → 渠道 → 区域）。',
+      '「冻结维度项」控制维度列是否左固定：勾选时固定，取消勾选后随表格横向滚动。'
+    ]
+  },
+  {
+    title: '列头排序',
+    items: [
+      '每列头提供排序菜单：不排序 / 升序 / 降序 / 组内升序 / 组内降序。',
+      '「不排序」取消该列排序；升序 / 降序为整表排序；组内升序 / 组内降序在上一层分组内二次排序。',
+      '可叠加多次组内排序，按操作顺序形成排序链路，表头用序号标识优先级。'
+    ]
+  },
+  {
+    title: '排序示例',
+    items: [
+      '目标：按渠道分组，找出组内完播率高、但消耗低的渠道。',
+      '操作顺序：① 渠道列「升序」（按首字母分组）→ ② 完播率列「组内升序」→ ③ 实际消耗列「组内降序」。',
+      '结果：先按渠道聚组，再在每个渠道内按完播率升序排列，最后在完播率相同的数据内按实际消耗降序排列。'
+    ]
+  },
+  {
+    title: '字段与导出',
+    items: [
+      '右侧「自定义字段」控制指标列显示 / 隐藏，维度列不受影响；配置即时生效。',
+      '「导出数据」按当前筛选、已选维度、可见字段与排序结果导出 Excel（CSV），内容与页面一致。'
+    ]
+  },
+  {
+    title: '分页与联动',
     items: [
       '默认 20 条 / 页，支持 10 / 20 / 50 / 100 切换，并展示总条数。',
-      '筛选条件、分页与排序写入 URL query，刷新与分享后可还原。'
-    ]
-  },
-  {
-    title: '联动与导出',
-    items: [
       '图表点击产生的临时筛选以标签形式展示在表格标题右侧，可一键清除。',
-      '导出内容需与当前筛选、当前列配置一致，命名 {报表名}_{产品}_{日期范围}_{导出时间}。'
+      '筛选条件、分页与排序写入 URL query，刷新与分享后可还原。'
     ]
   }
 ]
@@ -566,6 +1109,128 @@ const regionOptions = [
   { value: 'DE', label: 'Germany' },
   { value: 'BR', label: 'Brazil' }
 ]
+/* 常用筛选维度：按《海外数据平台 - 公共维度表 - 数据维度》的维度分类与级联父级组织 */
+const appCategoryOptions = [
+  { value: 'HopeMobi', label: 'HopeMobi' },
+  { value: 'OneDrama', label: 'OneDrama' },
+  { value: '网赚工具', label: '网赚工具' }
+]
+const productCategoryOptions = [
+  { value: '工具类', label: '工具类' },
+  { value: '内容类', label: '内容类' },
+  { value: '游戏类', label: '游戏类' }
+]
+const countryOptions = [
+  { value: 'US', label: '美国' },
+  { value: 'JP', label: '日本' },
+  { value: 'DE', label: '德国' },
+  { value: 'BR', label: '巴西' },
+  { value: 'ID', label: '印度尼西亚' }
+]
+const langOptions = [
+  { value: 'en', label: '英语' },
+  { value: 'ja', label: '日语' },
+  { value: 'de', label: '德语' },
+  { value: 'pt', label: '葡萄牙语' },
+  { value: 'id', label: '印度尼西亚语' }
+]
+const userTypeOptions = [
+  { value: 'new', label: '新用户' },
+  { value: 'old', label: '老用户' }
+]
+const channelOptions = [
+  { value: 'google', label: 'Google Play' },
+  { value: 'appstore', label: 'App Store' },
+  { value: 'huawei', label: '华为应用市场' },
+  { value: 'transsion', label: '传音' },
+  { value: 'ios_asa', label: 'iOS ASA' }
+]
+const adSourceOptions = [
+  { value: 'google', label: 'Google' },
+  { value: 'facebook', label: 'Facebook' },
+  { value: 'tiktok', label: 'TikTok' },
+  { value: 'applovin', label: 'AppLovin' }
+]
+const adTypeOptions = [
+  { value: 'splash', label: '开屏广告' },
+  { value: 'interstitial', label: '插屏广告' },
+  { value: 'reward', label: '激励视频' },
+  { value: 'banner', label: 'Banner' },
+  { value: 'native', label: '原生广告' }
+]
+
+const opts = (labels) => labels.map((label) => ({ value: label, label }))
+
+/* 其他筛选项：按维度分类分组，组内按级联父级顺序排列 */
+const moreFilterGroups = [
+  {
+    title: '项目组织结构',
+    items: [
+      { key: 'osVersion', label: '系统版本', options: opts(['iOS 18', 'iOS 17', 'Android 15', 'Android 14']) },
+      { key: 'brand', label: '手机品牌', options: opts(['Apple', 'Xiaomi', 'Samsung', 'OPPO']) },
+      { key: 'model', label: '手机型号', options: opts(['iPhone 16', 'iPhone 15', 'Redmi Note 14', 'Galaxy S24']) }
+    ]
+  },
+  {
+    title: 'IAP',
+    items: [
+      { key: 'memberOrderType', label: '会员订单类型', options: opts(['普通用户', '订阅用户', '试用用户']) },
+      { key: 'payPlatform', label: '支付平台', options: opts(['App Store', 'Google Play', 'Stripe']) },
+      { key: 'orderStatus', label: '订单状态', options: opts(['已付款', '已退款', '未支付', '付款失败']) },
+      { key: 'orderType', label: '订单类型', options: opts(['续订 Renew', '订阅 Subs', '内购 InApp']) },
+      { key: 'firstOrder', label: '是否首单', options: opts(['首单', '非首单']) },
+      { key: 'memberType', label: '会员类型', options: opts(['非会员', 'Lite', 'Pro', 'Max']) },
+      { key: 'featureType', label: '功能类型', options: opts(['模板制作', '去水印', '格式转换']) },
+      { key: 'contentLevel', label: '内容等级', options: opts(['L0', 'L1', 'L2', 'L3']) }
+    ]
+  },
+  {
+    title: '素材',
+    items: [
+      { key: 'materialType', label: '素材类型', options: opts(['图片', '视频', '试玩']) },
+      { key: 'materialTag', label: '素材标签', options: opts(['真人出镜', '产品演示', '剧情']) },
+      { key: 'materialDesigner', label: '素材设计师', options: opts(['Alice', 'Bob', 'Cindy']) }
+    ]
+  },
+  {
+    title: '投放维度',
+    items: [
+      { key: 'attrType', label: '归因类型', options: opts(['AppsFlyer', 'Adjust', 'AF W2A']) },
+      { key: 'adAccount', label: '广告账户', options: opts(['Google-US-01', 'FB-US-02', 'TikTok-JP-01']) },
+      { key: 'campaign', label: '广告系列', options: opts(['Q4 拉新', '黑五促销', '春节活动']) },
+      { key: 'adGroup', label: '广告组', options: opts(['兴趣定向', '再营销', 'Lookalike 3%']) },
+      { key: 'mediaBuyer', label: '投放人员', options: opts(['张三', '李四', '王五']) }
+    ]
+  },
+  {
+    title: '变现维度',
+    items: [
+      { key: 'monetizeAdSource', label: '广告平台', options: opts(['TopOn Adx', 'MAX', 'Meta']) },
+      { key: 'unionType', label: '聚合广告平台', options: opts(['TopOn', 'MAX', 'AdMob']) },
+      { key: 'placement', label: '广告位', options: opts(['首页开屏', '结果页插屏', '任务页激励视频']) },
+      { key: 'adId', label: '广告 ID', options: opts(['ad_10001', 'ad_10002', 'ad_10003']) }
+    ]
+  },
+  {
+    title: '事件维度',
+    items: [
+      { key: 'showType', label: '事件分类', options: opts(['ALL', 'Inner']) }
+    ]
+  },
+  {
+    title: '数据期',
+    items: [
+      { key: 'hour', label: '小时点', options: opts(['00', '06', '12', '18']) }
+    ]
+  },
+  {
+    title: '短剧组',
+    items: [
+      { key: 'scene', label: '场景', options: opts(['首页推荐', '播放页', '充值页']) },
+      { key: 'sourceId', label: '来源 ID', options: opts(['src_1001', 'src_1002', 'src_1003']) }
+    ]
+  }
+]
 const versionOptions = [
   { value: 'v2.0.0', label: 'v2.0.0' },
   { value: 'v1.9.0', label: 'v1.9.0' },
@@ -603,12 +1268,7 @@ const rangeByPeriod = (period) => {
 const dateRange = ref(rangeByPeriod('day'))
 
 // 切换周期 → 自动重置为该周期默认范围
-let skipPeriodWatchOnce = false
 watch(timePeriod, (p) => {
-  if (skipPeriodWatchOnce) {
-    skipPeriodWatchOnce = false
-    return
-  }
   dateRange.value = rangeByPeriod(p)
 })
 
@@ -629,31 +1289,23 @@ const datePresets = computed(() => {
   ]
 })
 
-// 筛选栏里的独立快捷按钮（segmented buttons）
-// 点击后：先切 timePeriod，再设 dateRange；用 skipPeriodWatchOnce 防止 watch 覆盖
-const quickActions = [
-  { key: 'today', label: '今天', period: 'day', range: (t) => [t, t] },
-  { key: 'yesterday', label: '昨天', period: 'day', range: (t) => [t.subtract(1, 'day'), t.subtract(1, 'day')] },
-  { key: '7d', label: '近7天', period: 'day', range: (t) => [t.subtract(6, 'day'), t] },
-  { key: '30d', label: '近30天', period: 'day', range: (t) => [t.subtract(29, 'day'), t] },
-  { key: 'month', label: '本月', period: 'month', range: (t) => [t.startOf('month'), t] },
-  { key: 'year', label: '本年', period: 'year', range: (t) => [t.startOf('year'), t] }
-]
-const quickSegOptions = quickActions.map((a) => ({ value: a.key, label: a.label }))
-const activeQuickKey = ref('7d')  // 默认近7天（和 day + rangeByPeriod('day') 一致）
-const handleQuickChange = (key) => {
-  const action = quickActions.find((a) => a.key === key)
-  if (!action) return
-  const t = dayjs()
-  skipPeriodWatchOnce = true
-  timePeriod.value = action.period
-  dateRange.value = action.range(t)
-}
-
-/* ---- 其他筛选 ---- */
+/* ---- 筛选条件 ---- */
 const filterProducts = ref(productOptions.map((p) => p.value))
 const filterVersions = ref([])
 const filterRegions = ref(regionOptions.map((r) => r.value))
+const filterAppCategories = ref([])
+const filterProductCategories = ref([])
+const filterCountries = ref([])
+const filterLangs = ref([])
+const filterUserTypes = ref([])
+const filterChannels = ref([])
+const filterChannelExcluded = ref(false)
+const filterAdSources = ref([])
+const filterAdTypes = ref([])
+/* 其他筛选：按配置中的 key 初始化，默认全部（空数组） */
+const moreFilterValues = reactive(
+  Object.fromEntries(moreFilterGroups.flatMap((g) => g.items.map((item) => [item.key, []])))
+)
 
 const querying = ref(false)
 const demoState = ref('normal')
@@ -681,14 +1333,88 @@ const handleQuery = () => {
 }
 
 const handleReset = () => {
-  activeQuickKey.value = '7d'
   timePeriod.value = 'day'
   dateRange.value = rangeByPeriod('day')
   filterProducts.value = productOptions.map((p) => p.value)
   filterVersions.value = []
   filterRegions.value = regionOptions.map((r) => r.value)
+  filterAppCategories.value = []
+  filterProductCategories.value = []
+  filterCountries.value = []
+  filterLangs.value = []
+  filterUserTypes.value = []
+  filterChannels.value = []
+  filterChannelExcluded.value = false
+  filterAdSources.value = []
+  filterAdTypes.value = []
+  Object.keys(moreFilterValues).forEach((key) => {
+    moreFilterValues[key] = []
+  })
   activeDrill.value = ''
   handleQuery()
+}
+
+/* ---- 图表局部筛选：只作用于单张图表 ---- */
+const localFilters = reactive({ trend: '', bars: '', pie: '' })
+const localFilterTitles = { trend: 'Revenue 趋势', bars: '各产品 Revenue', pie: '广告类型收入占比' }
+const localFilterKey = ref('')
+const localFilterOpen = ref(false)
+const localFilterDraft = ref([dayjs().startOf('month'), dayjs()])
+const localFilterMetric = ref('revenue')
+const localFilterProducts = ref([])
+const localFilterAdTypes = ref([])
+/* 已生效的局部条件：用于驱动图表示例数据 */
+const localApplied = reactive({ metric: 'revenue', products: [], adTypes: [] })
+const localFilterTitle = computed(() => localFilterTitles[localFilterKey.value] || '')
+
+const resetLocalExtra = () => {
+  localFilterMetric.value = 'revenue'
+  localFilterProducts.value = []
+  localFilterAdTypes.value = []
+}
+const openLocalFilter = (key) => {
+  localFilterKey.value = key
+  localFilterDraft.value = [dayjs().startOf('month'), dayjs()]
+  resetLocalExtra()
+  localFilterOpen.value = true
+}
+const resetLocalFilterDraft = () => {
+  localFilterDraft.value = [dayjs().startOf('month'), dayjs()]
+  resetLocalExtra()
+}
+const confirmLocalFilter = () => {
+  const [start, end] = localFilterDraft.value || []
+  if (!start || !end) {
+    message.warning('请选择日期范围')
+    return
+  }
+  let summary = `${start.format('YYYY年MM月DD日')} ~ ${end.format('YYYY年MM月DD日')}`
+  if (localFilterKey.value === 'trend') {
+    const metricMap = { revenue: 'Revenue', impressions: '展示量', ecpm: 'ECPM' }
+    summary += ` · ${metricMap[localFilterMetric.value]}`
+    localApplied.metric = localFilterMetric.value
+  } else if (localFilterKey.value === 'bars' && localFilterProducts.value.length) {
+    const names = productOptions
+      .filter((p) => localFilterProducts.value.includes(p.value))
+      .map((p) => p.label)
+    summary += ` · ${names.join('、')}`
+    localApplied.products = [...localFilterProducts.value]
+  } else if (localFilterKey.value === 'pie' && localFilterAdTypes.value.length) {
+    const names = adTypeOptions
+      .filter((t) => localFilterAdTypes.value.includes(t.value))
+      .map((t) => t.label)
+    summary += ` · ${names.join('、')}`
+    localApplied.adTypes = [...localFilterAdTypes.value]
+  }
+  localFilters[localFilterKey.value] = summary
+  localFilterOpen.value = false
+  message.success(`已应用「${localFilterTitles[localFilterKey.value]}」局部筛选`)
+}
+const clearLocalFilter = (key) => {
+  localFilters[key] = ''
+  if (key === 'trend') localApplied.metric = 'revenue'
+  if (key === 'bars') localApplied.products = []
+  if (key === 'pie') localApplied.adTypes = []
 }
 
 
@@ -713,16 +1439,128 @@ const trendValues = computed(() => {
 
 const revenueTotal = computed(() => trendValues.value.reduce((a, b) => a + b, 0))
 
+/* 指标卡演示：覆盖「纯数值 / 迷你趋势 / 迷你柱 / 环形进度 / 进度条 / 辅助信息」六种样式 */
+const sparkPoints = (series, w = 120, h = 32) => {
+  const min = Math.min(...series)
+  const max = Math.max(...series)
+  const span = max - min || 1
+  return series
+    .map((v, i) => `${((i / (series.length - 1)) * w).toFixed(1)},${(h - ((v - min) / span) * (h - 6) - 3).toFixed(1)}`)
+    .join(' ')
+}
+
+const ringStyle = (percent) => ({
+  background: `conic-gradient(#1677ff 0 ${percent}%, #e8f0fb ${percent}% 100%)`
+})
+
 const kpis = computed(() => {
   const rev = revenueTotal.value
   const dau = Math.round(12000 + appliedProducts.value.length * 2600 + rand(3, appliedSeed.value) * 1800)
   const ecpm = 8.4 + rand(5, appliedSeed.value) * 3.2
   const fill = 72 + rand(7, appliedSeed.value) * 14
+  const impressions = Math.round(dau * (5.6 + rand(11, appliedSeed.value) * 1.8))
+  const ctr = 2.8 + rand(13, appliedSeed.value) * 1.6
+  const iaa = rev * (0.38 + rand(17, appliedSeed.value) * 0.12)
+  const roi = 1.2 + rand(19, appliedSeed.value) * 0.7
+
+  const sparkA = Array.from({ length: 16 }, (_, i) => 20 + Math.sin((i + appliedSeed.value) / 2.2) * 7 + rand(i, appliedSeed.value + 2) * 6)
+  const sparkB = Array.from({ length: 16 }, (_, i) => 20 + Math.cos((i + appliedSeed.value) / 2.6) * 6 + rand(i, appliedSeed.value + 4) * 7)
+  const bars = Array.from({ length: 16 }, (_, i) => 22 + rand(i, appliedSeed.value + 6) * 74)
+  const pointsA = sparkPoints(sparkA)
+  const pointsB = sparkPoints(sparkB)
+
   return [
-    { key: 'rev', label: 'Revenue', value: '$' + fmtNum(rev), delta: '12.4%', up: true },
-    { key: 'dau', label: 'DAU', value: fmtNum(dau), delta: '3.1%', up: true },
-    { key: 'ecpm', label: 'ECPM', value: '$' + ecpm.toFixed(2), delta: '1.8%', up: false },
-    { key: 'fill', label: '填充率', value: fill.toFixed(2) + '%', delta: '2.6%', up: true }
+    {
+      key: 'rev',
+      label: '广告收入',
+      value: '$' + fmtNum(rev),
+      delta: '12.4%',
+      up: true,
+      type: 'plain',
+      typeLabel: '纯数值卡',
+      tip: '所选数据期内按天汇总的广告收入（USD），含 IAP 与 IAA 分成'
+    },
+    {
+      key: 'dau',
+      label: 'DAU',
+      value: fmtNum(dau),
+      delta: '3.1%',
+      up: true,
+      type: 'spark',
+      typeLabel: '数值+迷你趋势',
+      sparkPoints: pointsA,
+      areaPoints: `0,32 ${pointsA} 120,32`,
+      tip: '日活跃用户数，按设备去重统计；迷你趋势为近 14 天走势'
+    },
+    {
+      key: 'ecpm',
+      label: 'eCPM',
+      value: '$' + ecpm.toFixed(2),
+      delta: '1.8%',
+      up: false,
+      type: 'bars',
+      typeLabel: '数值+迷你柱状',
+      bars,
+      tip: '每千次广告展示收入，按所选品类与地区加权计算'
+    },
+    {
+      key: 'fill',
+      label: '填充率',
+      value: fill.toFixed(1) + '%',
+      delta: '2.6%',
+      up: true,
+      type: 'ring',
+      typeLabel: '数值+环形进度',
+      percent: fill,
+      tip: '广告请求中获得有效广告返回的占比'
+    },
+    {
+      key: 'imp',
+      label: '展示量',
+      value: fmtNum(impressions),
+      delta: '8.2%',
+      up: true,
+      type: 'progress',
+      typeLabel: '数值+进度条',
+      percent: 76,
+      helper: '目标完成度 76%',
+      tip: '广告实际展示次数，进度条为目标完成度，竖线为当日目标基准'
+    },
+    {
+      key: 'ctr',
+      label: '点击率',
+      value: ctr.toFixed(2) + '%',
+      delta: '0.4%',
+      up: false,
+      type: 'helper',
+      typeLabel: '数值+辅助信息',
+      helper: '日均点击 24,180',
+      tip: '广告点击量 / 展示量，辅助信息展示日均点击规模'
+    },
+    {
+      key: 'iaa',
+      label: 'IAA 收入',
+      value: '$' + fmtNum(iaa),
+      delta: '9.6%',
+      up: true,
+      type: 'spark',
+      typeLabel: '数值+迷你趋势',
+      sparkPoints: pointsB,
+      areaPoints: `0,32 ${pointsB} 120,32`,
+      tip: '激励视频、插屏等广告变现收入，迷你趋势为近 14 天走势'
+    },
+    {
+      key: 'roi',
+      label: 'ROI',
+      value: roi.toFixed(2),
+      delta: '5.3%',
+      up: true,
+      type: 'ring',
+      typeLabel: '数值+环形进度',
+      percent: Math.min(100, (roi / 2) * 100),
+      helper: '目标 2.00',
+      tip: '投放回收 / 投放消耗，环形进度为相对目标 2.00 的达成度'
+    }
   ]
 })
 
@@ -732,16 +1570,55 @@ const productBars = computed(() => appliedProducts.value.map((p, i) => ({
 })))
 
 const pieData = computed(() => [
-  { name: '开屏', value: 38 },
-  { name: '插屏', value: 27 },
+  { name: '开屏广告', value: 38 },
+  { name: '插屏广告', value: 27 },
   { name: '激励视频', value: 21 },
   { name: 'Banner', value: 9 },
-  { name: '原生', value: 5 }
+  { name: '原生广告', value: 5 }
 ])
+
+/* 图表示例数据：叠加局部筛选后的展示口径 */
+const trendSeries = computed(() => {
+  const metric = localApplied.metric
+  if (metric === 'impressions') {
+    return {
+      name: '展示量',
+      unit: '',
+      data: trendValues.value.map((v, i) => Math.round(v * (82 + rand(i, appliedSeed.value) * 36)))
+    }
+  }
+  if (metric === 'ecpm') {
+    return {
+      name: 'ECPM',
+      unit: '$',
+      data: trendValues.value.map((_, i) => Math.round((6.2 + rand(i, appliedSeed.value) * 6.4) * 100) / 100)
+    }
+  }
+  return { name: 'Revenue', unit: '$', data: trendValues.value }
+})
+
+const localBars = computed(() => {
+  if (!localApplied.products.length) return productBars.value
+  const labels = productOptions
+    .filter((p) => localApplied.products.includes(p.value))
+    .map((p) => p.label)
+  const picked = productBars.value.filter((b) => labels.includes(b.name))
+  return picked.length ? picked : productBars.value
+})
+
+const localPie = computed(() => {
+  if (!localApplied.adTypes.length) return pieData.value
+  const labels = adTypeOptions
+    .filter((t) => localApplied.adTypes.includes(t.value))
+    .map((t) => t.label)
+  const picked = pieData.value.filter((p) => labels.includes(p.name))
+  return picked.length ? picked : pieData.value
+})
 
 const tableRows = computed(() => {
   const rows = []
   const days = dayLabels.value.slice(-14)
+  const channels = ['Google', 'Facebook', 'TikTok', 'AppLovin', 'Unity']
   days.forEach((day, di) => {
     appliedProducts.value.forEach((product, pi) => {
       appliedRegions.value.forEach((region, ri) => {
@@ -751,12 +1628,16 @@ const tableRows = computed(() => {
           id: `${day}-${product}-${region}`,
           date: day,
           product,
+          productMasked: `产品-${String(pi + 1).padStart(2, '0')}`,
+          channel: channels[(di + pi + ri) % channels.length],
           region: regionOptions.find((r) => r.value === region)?.label || region,
           revenue: Math.round(revenue * 100) / 100,
+          completionRate: 0.25 + rand(di + pi + ri, appliedSeed.value + 3) * 0.62,
+          spend: Math.round(revenue * (0.45 + rand(di + ri, appliedSeed.value + 5) * 0.3) * 100) / 100,
           impressions,
           ecpm: Math.round((revenue / impressions * 1000) * 100) / 100,
           fillRate: 0.62 + rand(di + ri, appliedSeed.value) * 0.35,
-          adType: ['开屏', '插屏', '激励视频', 'Banner', '原生'][(di + pi + ri) % 5]
+          adType: ['开屏广告', '插屏广告', '激励视频', 'Banner', '原生广告'][(di + pi + ri) % 5]
         })
       })
     })
@@ -767,48 +1648,147 @@ const tableRows = computed(() => {
   return rows
 })
 
-/* ==================== 明细表列 ==================== */
-const tableColumns = [
-  { title: '日期', dataIndex: 'date', key: 'date', width: 100, fixed: 'left' },
-  { title: '产品', dataIndex: 'product', key: 'product', width: 140, fixed: 'left' },
-  { title: '区域', dataIndex: 'region', key: 'region', width: 130 },
-  {
-    title: 'Revenue',
-    dataIndex: 'revenue',
-    key: 'revenue',
-    width: 130,
-    align: 'right',
-    sorter: (a, b) => a.revenue - b.revenue,
-    customHeaderCell: () => ({ title: '广告收入（USD），按天 × 产品 × 区域汇总，保留 2 位小数' })
-  },
-  {
-    title: '展示量',
-    dataIndex: 'impressions',
-    key: 'impressions',
-    width: 120,
-    align: 'right',
-    sorter: (a, b) => a.impressions - b.impressions,
-    customHeaderCell: () => ({ title: '广告展示次数，去重前口径' })
-  },
-  {
-    title: 'ECPM',
-    dataIndex: 'ecpm',
-    key: 'ecpm',
-    width: 110,
-    align: 'right',
-    sorter: (a, b) => a.ecpm - b.ecpm,
-    customHeaderCell: () => ({ title: 'ECPM = Revenue / 展示量 × 1000，保留 2 位小数' })
-  },
-  {
-    title: '填充率',
-    dataIndex: 'fillRate',
-    key: 'fillRate',
-    width: 110,
-    align: 'right',
-    sorter: (a, b) => a.fillRate - b.fillRate,
-    customHeaderCell: () => ({ title: '填充率 = 填充成功次数 / 请求次数，展示为百分比保留 2 位小数' })
-  }
+/* ==================== 明细表：维度 / 指标 / 排序 / 字段配置 ==================== */
+const dimensionDefs = [
+  { key: 'date', title: '日期', dataIndex: 'date', width: 110, tip: '数据所属自然日（T+1 口径）' },
+  { key: 'product', title: '产品', dataIndex: 'productMasked', width: 120, tip: '产品名称已脱敏，仅用于区分不同产品' },
+  { key: 'channel', title: '渠道', dataIndex: 'channel', width: 120, tip: '广告投放渠道，控制分组粒度' },
+  { key: 'region', title: '区域', dataIndex: 'region', width: 110, tip: '用户所属国家 / 区域' }
 ]
+const metricDefs = [
+  { key: 'revenue', title: 'Revenue', width: 130, align: 'right', tip: '广告收入（USD），按当前分组维度汇总，保留 2 位小数' },
+  { key: 'completionRate', title: '完播率', width: 110, align: 'right', tip: '完播次数 / 播放次数，展示为百分比保留 2 位小数' },
+  { key: 'spend', title: '实际消耗', width: 120, align: 'right', tip: '买量实际消耗（USD），不含返点与折扣' },
+  { key: 'impressions', title: '展示量', width: 110, align: 'right', tip: '广告展示次数，去重前口径' },
+  { key: 'ecpm', title: 'ECPM', width: 110, align: 'right', tip: 'ECPM = Revenue / 展示量 × 1000，保留 2 位小数' },
+  { key: 'fillRate', title: '填充率', width: 110, align: 'right', tip: '填充率 = 填充成功次数 / 请求次数，展示为百分比保留 2 位小数' }
+]
+const dimensionOptions = dimensionDefs.map((d) => ({ value: d.key, label: d.title }))
+const selectedDims = ref(['date', 'product', 'channel'])
+const freezeDims = ref(true)
+const hiddenMetrics = ref([])
+const fieldModalOpen = ref(false)
+const draftHidden = ref([])
+
+/* 维度按配置的父子顺序展示，子级不会跑到父级前面 */
+const tableColumns = computed(() =>
+  [
+    ...dimensionDefs
+      .filter((d) => selectedDims.value.includes(d.key))
+      .map((d) => ({ ...d, fixed: freezeDims.value ? 'left' : undefined })),
+    ...metricDefs.filter((m) => !hiddenMetrics.value.includes(m.key))
+  ].map((col) => ({
+    title: col.title,
+    key: col.key,
+    dataIndex: col.dataIndex || col.key,
+    width: col.width,
+    align: col.align,
+    fixed: col.fixed,
+    tip: col.tip
+  }))
+)
+
+/* 排序链：支持多次组内排序，按加入顺序依次比较 */
+const sortChain = ref([])
+const sortIndexOf = (key) => {
+  const idx = sortChain.value.findIndex((s) => s.key === key)
+  return idx >= 0 ? idx + 1 : 0
+}
+const sortChainText = computed(() =>
+  sortChain.value
+    .map((s, i) => {
+      const def = [...dimensionDefs, ...metricDefs].find((d) => d.key === s.key)
+      return `${i + 1}. ${def?.title || s.key} ${s.order === 'asc' ? '升序' : '降序'}${s.group ? '（组内）' : ''}`
+    })
+    .join(' → ')
+)
+const applySort = (key, type) => {
+  const idx = sortChain.value.findIndex((s) => s.key === key)
+  if (type === 'none') {
+    if (idx >= 0) sortChain.value.splice(idx, 1)
+    return
+  }
+  const order = type === 'asc' || type === 'groupAsc' ? 'asc' : 'desc'
+  const group = type === 'groupAsc' || type === 'groupDesc'
+  const entry = { key, order, group }
+  if (idx >= 0) sortChain.value.splice(idx, 1, entry)
+  else sortChain.value.push(entry)
+}
+const clearSorts = () => {
+  sortChain.value = []
+}
+const sortValue = (row, key) => (key === 'product' ? row.productMasked : row[key])
+const sortedTableRows = computed(() => {
+  const rows = tableRows.value.slice()
+  if (!sortChain.value.length) return rows
+  return rows.sort((a, b) => {
+    for (const s of sortChain.value) {
+      const va = sortValue(a, s.key)
+      const vb = sortValue(b, s.key)
+      let cmp
+      if (typeof va === 'number' && typeof vb === 'number') cmp = va - vb
+      else cmp = String(va ?? '').localeCompare(String(vb ?? ''), 'zh-Hans-CN')
+      if (cmp !== 0) return s.order === 'asc' ? cmp : -cmp
+    }
+    return 0
+  })
+})
+
+const tableRangeText = computed(() => {
+  const [start, end] = dateRange.value
+  return `${start.format('YYYY年MM月DD日')} ~ ${end.format('YYYY年MM月DD日')}`
+})
+const maskName = (name) => {
+  if (!name) return '—'
+  const str = String(name)
+  if (str.length <= 2) return `${str[0] || ''}*`
+  return `${str.slice(0, 3)}***`
+}
+
+const openFieldModal = () => {
+  draftHidden.value = [...hiddenMetrics.value]
+  fieldModalOpen.value = true
+}
+const applyFieldConfig = () => {
+  hiddenMetrics.value = [...draftHidden.value]
+  fieldModalOpen.value = false
+  message.success('字段配置已更新')
+}
+const resetFieldConfig = () => {
+  draftHidden.value = []
+}
+const toggleDraftField = (key, checked) => {
+  if (checked) draftHidden.value = draftHidden.value.filter((k) => k !== key)
+  else if (!draftHidden.value.includes(key)) draftHidden.value.push(key)
+}
+const handleExportTable = () => {
+  const cols = tableColumns.value
+  const header = cols.map((c) => c.title).join(',')
+  const lines = sortedTableRows.value.map((row) =>
+    cols
+      .map((c) => {
+        const val = sortValue(row, c.key)
+        if (c.key === 'revenue' || c.key === 'spend' || c.key === 'ecpm') {
+          return Number(val).toFixed(2)
+        }
+        if (c.key === 'fillRate' || c.key === 'completionRate') {
+          return `${(Number(val) * 100).toFixed(2)}%`
+        }
+        return `"${String(val ?? '').replace(/"/g, '""')}"`
+      })
+      .join(',')
+  )
+  const blob = new Blob([`\ufeff${[header, ...lines].join('\n')}`], {
+    type: 'text/csv;charset=utf-8;'
+  })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `BI报表Demo_明细数据_${dayjs().format('YYYYMMDD_HHmm')}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+  message.success('导出成功，已按当前维度与字段配置导出')
+}
 
 /* ==================== 格式化 ==================== */
 function fmtNum(n) {
@@ -843,12 +1823,19 @@ const trendOption = () => ({
   tooltip: {
     trigger: 'axis',
     axisPointer: { type: 'line', lineStyle: { color: '#c5d3e8' } },
-    valueFormatter: (v) => fmtMoney(v)
+    valueFormatter: (v) => (trendSeries.value.unit ? fmtMoney(v) : fmtNum(v))
   },
   xAxis: { type: 'category', boundaryGap: false, data: dayLabels.value, ...axisStyle },
-  yAxis: { type: 'value', ...axisStyle, axisLabel: { ...axisStyle.axisLabel, formatter: (v) => '$' + fmtNum(v) } },
+  yAxis: {
+    type: 'value',
+    ...axisStyle,
+    axisLabel: {
+      ...axisStyle.axisLabel,
+      formatter: (v) => (trendSeries.value.unit === '$' ? '$' + fmtNum(v) : fmtNum(v))
+    }
+  },
   series: [{
-    name: 'Revenue',
+    name: trendSeries.value.name,
     type: 'line',
     smooth: true,
     symbol: 'none',
@@ -860,7 +1847,7 @@ const trendOption = () => ({
         { offset: 1, color: 'rgba(22,119,255,0.02)' }
       ])
     },
-    data: trendValues.value
+    data: trendSeries.value.data
   }]
 })
 
@@ -868,13 +1855,13 @@ const barOption = () => ({
   grid: { left: 72, right: 24, top: 16, bottom: 28 },
   tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v) => fmtMoney(v) },
   xAxis: { type: 'value', ...axisStyle, axisLabel: { ...axisStyle.axisLabel, formatter: (v) => '$' + fmtNum(v) } },
-  yAxis: { type: 'category', data: productBars.value.map((p) => p.name), ...axisStyle, splitLine: { show: false } },
+  yAxis: { type: 'category', data: localBars.value.map((p) => p.name), ...axisStyle, splitLine: { show: false } },
   series: [{
     type: 'bar',
     barWidth: 18,
     itemStyle: { color: '#1677ff', borderRadius: [0, 4, 4, 0] },
     label: { show: true, position: 'right', color: '#475569', fontSize: 11, formatter: (p) => fmtMoney(p.value) },
-    data: productBars.value.map((p) => p.value)
+    data: localBars.value.map((p) => p.value)
   }]
 })
 
@@ -889,7 +1876,7 @@ const pieOption = () => ({
     avoidLabelOverlap: true,
     itemStyle: { borderColor: '#fff', borderWidth: 2 },
     label: { show: false },
-    data: pieData.value
+    data: localPie.value
   }]
 })
 
@@ -915,21 +1902,58 @@ const handlePieClick = (params) => {
 }
 const clearDrill = () => { activeDrill.value = '' }
 
-onMounted(() => {
-  nextTick(() => {
+let initTimer = null
+let initAttempts = 0
+let chartObserver = null
+
+const initCharts = () => {
+  if (!trendRef.value || !barRef.value || !pieRef.value) return
+  /* Tab 懒渲染 / 切换动画期间容器宽度为 0，初始化会得到空图表，这里轮询等待布局就绪 */
+  if (!trendRef.value.clientWidth) {
+    if (initAttempts >= 40) return
+    initAttempts += 1
+    clearTimeout(initTimer)
+    initTimer = setTimeout(initCharts, 50)
+    return
+  }
+  initAttempts = 0
+  if (!trendChart) {
     trendChart = echarts.init(trendRef.value)
     barChart = echarts.init(barRef.value)
     pieChart = echarts.init(pieRef.value)
-    renderCharts()
     barChart.on('click', handleBarClick)
     pieChart.on('click', handlePieClick)
     window.addEventListener('resize', handleResize)
+    if (typeof ResizeObserver !== 'undefined') {
+      chartObserver = new ResizeObserver(() => handleResize())
+      ;[trendRef.value, barRef.value, pieRef.value].forEach((el) => chartObserver.observe(el))
+    }
+  }
+  handleResize()
+  renderCharts()
+}
+
+onMounted(() => {
+  nextTick(() => {
+    if (demoTab.value === 'page') initCharts()
   })
 })
 
-watch([trendValues, productBars, pieData], () => nextTick(renderCharts))
+/* Tab 懒渲染：切到「页面整体 Demo」时再初始化图表，避免在隐藏容器中初始化为 0 尺寸 */
+watch(demoTab, (val) => {
+  if (val !== 'page') return
+  initAttempts = 0
+  nextTick(() => {
+    initCharts()
+    setTimeout(initCharts, 150)
+  })
+})
+
+watch([trendSeries, localBars, localPie, dayLabels], () => nextTick(renderCharts))
 
 onBeforeUnmount(() => {
+  clearTimeout(initTimer)
+  chartObserver?.disconnect()
   window.removeEventListener('resize', handleResize)
   trendChart?.dispose()
   barChart?.dispose()
@@ -940,6 +1964,66 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .bi-demo { max-width: 1600px; margin: 0 auto; }
+
+/* 设计目的 */
+.bi-goal { max-width: 1120px; margin: 0 auto; padding: 8px 0 24px; }
+.bi-goal-hero {
+  padding: 28px 32px;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #eef4ff 0%, #f7fbff 55%, #ffffff 100%);
+  border: 1px solid #dbe7ff;
+}
+.bi-goal-title { margin: 0 0 10px; font-size: 24px; line-height: 32px; color: #0f172a; font-weight: 700; }
+.bi-goal-lead { margin: 0; font-size: 15px; line-height: 24px; color: #334155; }
+.bi-goal-list { display: grid; gap: 14px; margin-top: 20px; }
+.bi-goal-item {
+  display: flex; gap: 16px; padding: 18px 20px;
+  background: #fff; border: 1px solid #eef1f6; border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(15, 34, 67, 0.03);
+}
+.bi-goal-index {
+  flex: none; width: 40px; height: 40px; line-height: 40px; text-align: center;
+  border-radius: 10px; background: #f0f5ff; color: #1677ff;
+  font-size: 15px; font-weight: 700; letter-spacing: 0.5px;
+}
+.bi-goal-content { min-width: 0; }
+.bi-goal-item-title { font-size: 15px; font-weight: 600; color: #1f2937; margin-bottom: 6px; }
+.bi-goal-desc { margin: 0; font-size: 14px; line-height: 22px; color: #5b6b82; }
+
+/* 设计目的 · 案例折叠区 */
+.bi-case-fold {
+  margin-top: 12px;
+  border: 1px dashed #d6e4ff;
+  border-radius: 8px;
+  background: #f8fbff;
+  overflow: hidden;
+}
+.bi-case-fold > summary {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; cursor: pointer; user-select: none;
+  font-size: 13px; font-weight: 600; color: #1677ff;
+  list-style: none;
+}
+.bi-case-fold > summary::-webkit-details-marker { display: none; }
+.bi-case-fold > summary::before {
+  content: '▸'; font-size: 11px; transition: transform 0.2s;
+}
+.bi-case-fold[open] > summary::before { transform: rotate(90deg); }
+.bi-case-fold-hint { font-weight: 400; font-size: 12px; color: #8c98a8; }
+.bi-case-list { display: grid; gap: 12px; padding: 0 12px 12px; }
+.bi-case {
+  background: #fff; border: 1px solid #eef1f6; border-radius: 8px;
+  padding: 12px;
+}
+.bi-case-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.bi-case-no {
+  flex: none; padding: 1px 8px; border-radius: 10px;
+  background: #fff1f0; color: #cf1322; font-size: 12px; font-weight: 600;
+}
+.bi-case-title { font-size: 14px; font-weight: 600; color: #1f2937; }
+.bi-case-desc { margin: 0 0 10px; font-size: 13px; line-height: 21px; color: #5b6b82; }
+.bi-case-img { display: block; border-radius: 6px; overflow: hidden; border: 1px solid #f0f0f0; }
+.bi-case-caption { margin-top: 6px; font-size: 12px; color: #a0a8b5; }
 
 /* 顶部信息栏：全局说明 + 快捷模板 */
 .bi-meta-bar {
@@ -978,33 +2062,58 @@ onBeforeUnmount(() => {
 
 /* 筛选栏 */
 .bi-filter {
-  position: sticky; top: 0; z-index: 20;
-  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
   background: #fff; border: 1px solid #f0f0f0; border-radius: 8px;
   padding: 12px 16px; margin-bottom: 16px;
   box-shadow: 0 2px 8px rgba(15, 34, 67, 0.04);
 }
-.bi-filter-label {
-  font-size: 13px; color: #475569; font-weight: 500; margin-right: 4px;
+/* 筛选条件一行固定 4 个，最多 4 行 */
+.bi-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 16px;
 }
-.bi-filter-quick {
-  flex-basis: 100%;
-  margin-top: 2px;
-}
-.bi-filter-spacer { flex: 1; }
+.bi-filter-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bi-filter-item :deep(.ant-select),
+.bi-filter-item :deep(.ant-picker) { width: 100%; }
+.bi-filter-label { font-size: 12px; color: #475569; font-weight: 500; }
+/* 操作区固定在右下，顺序：其他筛选 → 重置 → 查询 */
+.bi-filter-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.bi-filter-more { width: 560px; max-height: 58vh; overflow-y: auto; padding-right: 4px; }
+.bi-filter-more-hint { font-size: 12px; color: #8c98a8; margin-bottom: 10px; }
+.bi-filter-more-group + .bi-filter-more-group { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #eef1f6; }
+.bi-filter-more-title { font-size: 12px; font-weight: 600; color: #1f2937; margin-bottom: 6px; }
+.bi-filter-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.bi-filter-source { margin-top: 8px; font-size: 12px; color: #8c98a8; }
 
 /* KPI */
 .bi-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .bi-kpi {
   background: #fff; border: 1px solid #f0f0f0; border-radius: 8px;
-  padding: 16px; min-height: 104px;
+  padding: 16px; min-height: 140px;
+  display: flex; flex-direction: column;
 }
+.bi-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bi-kpi-label { font-size: 12px; color: #8c98a8; }
+.bi-kpi-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bi-kpi-value { font-size: 24px; line-height: 34px; font-weight: 700; color: #1f1f1f; margin-top: 2px; }
-.bi-kpi-delta { font-size: 12px; margin-top: 2px; }
+.bi-kpi-ring { width: 44px; height: 44px; border-radius: 50%; position: relative; flex: none; }
+.bi-kpi-ring::after { content: ''; position: absolute; inset: 7px; background: #fff; border-radius: 50%; }
+.bi-kpi-spark { display: block; width: 100%; height: 32px; margin-top: 10px; }
+.bi-kpi-bars { display: flex; align-items: flex-end; gap: 3px; height: 32px; margin-top: 10px; }
+.bi-kpi-bars span { flex: 1; min-height: 2px; background: #1677ff; border-radius: 1px; opacity: 0.82; }
+.bi-kpi-progress { margin-top: 14px; }
+.bi-kpi-progress-track { position: relative; height: 8px; border-radius: 4px; background: #eef2f8; overflow: hidden; }
+.bi-kpi-progress-fill { height: 100%; border-radius: 4px; background: #1677ff; }
+.bi-kpi-progress-target { position: absolute; top: -2px; width: 2px; height: 12px; background: #98a2b3; }
+.bi-kpi-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: auto; padding-top: 8px;
+}
+.bi-kpi-delta { font-size: 12px; }
 .bi-kpi-delta.up { color: #16a34a; }
 .bi-kpi-delta.down { color: #dc2626; }
 .bi-kpi-cmp { color: #a0a8b5; margin-left: 4px; }
+.bi-kpi-helper { font-size: 12px; color: #8c98a8; }
 
 /* 图表卡片 */
 .bi-chart-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
@@ -1013,6 +2122,20 @@ onBeforeUnmount(() => {
 .bi-card-head { display: flex; align-items: center; gap: 6px; height: 32px; margin-bottom: 4px; }
 .bi-card-title { font-size: 14px; font-weight: 600; color: #1f1f1f; }
 .bi-info { color: #a0a8b5; cursor: help; font-size: 13px; }
+.bi-local-btn {
+  height: 24px; padding: 0 9px; margin-right: 8px;
+  border: 1px solid #d6e4ff; border-radius: 12px;
+  background: #f0f5ff; color: #1677ff; font-size: 12px; cursor: pointer;
+  transition: all 0.2s;
+}
+.bi-local-btn:hover { background: #1677ff; border-color: #1677ff; color: #fff; }
+.bi-local-tag { margin-left: 4px; font-size: 11px; }
+.bi-local-form { padding: 4px 0 8px; }
+.bi-local-field { display: flex; flex-direction: column; gap: 6px; }
+.bi-local-field + .bi-local-field { margin-top: 12px; }
+.bi-local-field-row { flex-direction: row; align-items: center; gap: 12px; }
+.bi-local-label { font-size: 13px; color: #475569; font-weight: 500; }
+.bi-local-hint { margin-top: 10px; font-size: 12px; color: #8c98a8; }
 .bi-card-spacer { flex: 1; }
 .bi-unit { font-size: 12px; color: #8c98a8; }
 .bi-updated { font-size: 12px; color: #b0b8c4; margin-left: 10px; }
@@ -1032,6 +2155,36 @@ onBeforeUnmount(() => {
 /* 明细表 */
 .bi-table-card { margin-bottom: 16px; }
 .bi-table-tip { font-size: 12px; color: #b0b8c4; margin-left: 6px; }
+.bi-table-head { align-items: baseline; flex-wrap: wrap; }
+.bi-table-meta { font-size: 12px; color: #6b7a94; margin-left: 10px; }
+.bi-table-updated { font-size: 12px; color: #a0a8b5; margin-left: 10px; }
+.bi-table-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid #f5f7fa;
+  background: #fbfcfe;
+}
+.bi-toolbar-left, .bi-toolbar-right { display: flex; align-items: center; gap: 10px; }
+.bi-toolbar-left { flex-wrap: wrap; }
+.bi-toolbar-label { font-size: 13px; font-weight: 600; color: #475569; }
+.bi-dim-select { width: 250px; }
+.bi-sort-hint {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 7px 16px; font-size: 12px; color: #5b6b82;
+  background: #f5f9ff; border-top: 1px solid #eef4ff;
+}
+.bi-sort-hint a { color: #1677ff; }
+.bi-th { display: inline-flex; align-items: center; gap: 6px; }
+.bi-th-title { white-space: nowrap; }
+.bi-th-sort {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 4px;
+  color: #a0a8b5; font-size: 12px; cursor: pointer;
+}
+.bi-th-sort:hover { background: #e6f4ff; color: #1677ff; }
+.bi-th-sort.is-active { background: #1677ff; color: #fff; }
+.bi-th-sort-no { font-size: 11px; line-height: 1; }
+.bi-field-hint { font-size: 12px; color: #8c98a8; margin-bottom: 10px; }
+.bi-field-item { display: flex; margin: 0 0 8px; }
 
 .anno-details {
   margin-top: 8px; background: #fff; border: 1px solid #f0f0f0; border-radius: 8px;
@@ -1045,5 +2198,6 @@ onBeforeUnmount(() => {
   .bi-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bi-chart-row { grid-template-columns: 1fr; }
   .bi-card-full { grid-column: span 1; }
+  .bi-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
