@@ -396,6 +396,13 @@
       doc-ref="规范 3.3 / 8"
       :rules="kpiRules"
     >
+    <div class="bi-area-meta" data-marker="BI报表Demo-指标卡区-统计时间与数据更新说明">
+      <span>统计时间：{{ tableRangeText }}</span>
+      <span class="bi-area-meta-sep">|</span>
+      <span>金额单位：$，数据单位：次</span>
+      <span class="bi-area-meta-sep">|</span>
+      <span>数据更新至 {{ updatedAt }}</span>
+    </div>
     <div class="bi-kpi-row" data-marker="BI报表Demo-指标卡区-按需添加，最多2行、每行不超过4个，含数值/趋势/柱状/环形/进度等样式">
       <div
         v-for="kpi in kpis"
@@ -405,8 +412,23 @@
       >
         <div class="bi-kpi-head">
           <span class="bi-kpi-label">{{ kpi.label }}</span>
-          <a-tooltip :title="kpi.tip">
-            <span class="bi-info">ⓘ</span>
+          <a-tooltip placement="top">
+            <template #title>
+              <div class="bi-metric-tip">
+                <div class="bi-metric-tip-title">{{ kpi.label }}</div>
+                <div class="bi-metric-tip-line">
+                  <span class="bi-metric-tip-k">口径</span>{{ kpi.tip }}
+                </div>
+                <div class="bi-metric-tip-line">
+                  <span class="bi-metric-tip-k">公式</span>
+                  <span class="bi-metric-tip-formula">{{ kpi.formula }}</span>
+                </div>
+              </div>
+            </template>
+            <span
+              class="bi-info"
+              :data-marker="'BI报表Demo-指标说明-' + kpi.label + '-鼠标移入查看指标口径与计算公式'"
+            >ⓘ</span>
           </a-tooltip>
         </div>
         <div class="bi-kpi-main">
@@ -464,8 +486,20 @@
           >
             局部：{{ localFilters.trend }}
           </a-tag>
-          <a-tooltip title="当前指标按天汇总；切换局部筛选的指标后，标题与单位同步变化">
-            <span class="bi-info">ⓘ</span>
+          <a-tooltip placement="top">
+            <template #title>
+              <div class="bi-metric-tip">
+                <div class="bi-metric-tip-title">{{ trendSeries.name }} 趋势</div>
+                <div class="bi-metric-tip-line">
+                  <span class="bi-metric-tip-k">口径</span>按天汇总，随全局数据期与产品筛选变化
+                </div>
+                <div class="bi-metric-tip-line">
+                  <span class="bi-metric-tip-k">公式</span>
+                  <span class="bi-metric-tip-formula">{{ trendFormula }}</span>
+                </div>
+              </div>
+            </template>
+            <span class="bi-info" data-marker="BI报表Demo-主图指标说明-鼠标移入查看趋势指标口径与计算公式">ⓘ</span>
           </a-tooltip>
           <div class="bi-card-spacer"></div>
           <button
@@ -475,8 +509,13 @@
           >
             局部筛选
           </button>
-          <span class="bi-unit">单位：{{ trendSeries.unit || '次' }}</span>
-          <span class="bi-updated">数据更新至 {{ updatedAt }}</span>
+        </div>
+        <div class="bi-area-meta bi-card-meta">
+          <span>统计区间：{{ tableRangeText }}</span>
+          <span class="bi-area-meta-sep">|</span>
+          <span>单位：{{ trendSeries.unit || '次' }}</span>
+          <span class="bi-area-meta-sep">|</span>
+          <span>数据更新至 {{ updatedAt }}</span>
         </div>
         <div class="bi-chart-body">
           <div ref="trendRef" class="bi-chart" style="height: 320px"></div>
@@ -502,6 +541,21 @@
       <div class="bi-card bi-card-half" data-marker="BI报表Demo-结构对比图-各产品Revenue柱状图，同排等高">
         <div class="bi-card-head">
           <span class="bi-card-title">各产品 Revenue</span>
+          <a-tooltip placement="top">
+            <template #title>
+              <div class="bi-metric-tip">
+                <div class="bi-metric-tip-title">各产品 Revenue</div>
+                <div class="bi-metric-tip-line">
+                  <span class="bi-metric-tip-k">口径</span>按产品维度汇总当前统计区间内的广告收入
+                </div>
+                <div class="bi-metric-tip-line">
+                  <span class="bi-metric-tip-k">公式</span>
+                  <span class="bi-metric-tip-formula">产品 Revenue = 该产品展示收入 + IAA 分成</span>
+                </div>
+              </div>
+            </template>
+            <span class="bi-info" data-marker="BI报表Demo-结构对比图指标说明-鼠标移入查看产品收入口径与计算公式">ⓘ</span>
+          </a-tooltip>
           <a-tag
             v-if="localFilters.bars"
             closable
@@ -529,6 +583,13 @@
             </template>
           </a-dropdown>
         </div>
+        <div class="bi-area-meta bi-card-meta">
+          <span>统计区间：{{ tableRangeText }}</span>
+          <span class="bi-area-meta-sep">|</span>
+          <span>单位：$</span>
+          <span class="bi-area-meta-sep">|</span>
+          <span>数据更新至 {{ updatedAt }}</span>
+        </div>
         <div class="bi-chart-body">
           <div ref="barRef" class="bi-chart" style="height: 280px"></div>
           <div v-if="demoState === 'loading'" class="bi-state-mask"><a-spin /></div>
@@ -544,6 +605,21 @@
       <div class="bi-card bi-card-half" data-marker="BI报表Demo-占比图-广告类型收入占比环图，分类不超过5个">
         <div class="bi-card-head">
           <span class="bi-card-title">广告类型收入占比</span>
+          <a-tooltip placement="top">
+            <template #title>
+              <div class="bi-metric-tip">
+                <div class="bi-metric-tip-title">广告类型收入占比</div>
+                <div class="bi-metric-tip-line">
+                  <span class="bi-metric-tip-k">口径</span>按广告类型统计收入，占比按当前统计区间重新归一
+                </div>
+                <div class="bi-metric-tip-line">
+                  <span class="bi-metric-tip-k">公式</span>
+                  <span class="bi-metric-tip-formula">占比 = 该类型 Revenue ÷ 全部类型 Revenue × 100%</span>
+                </div>
+              </div>
+            </template>
+            <span class="bi-info" data-marker="BI报表Demo-占比图指标说明-鼠标移入查看占比口径与计算公式">ⓘ</span>
+          </a-tooltip>
           <a-tag
             v-if="localFilters.pie"
             closable
@@ -561,7 +637,13 @@
           >
             局部筛选
           </button>
-          <span class="bi-unit">单位：%</span>
+        </div>
+        <div class="bi-area-meta bi-card-meta">
+          <span>统计区间：{{ tableRangeText }}</span>
+          <span class="bi-area-meta-sep">|</span>
+          <span>单位：%</span>
+          <span class="bi-area-meta-sep">|</span>
+          <span>数据更新至 {{ updatedAt }}</span>
         </div>
         <div class="bi-chart-body">
           <div ref="pieRef" class="bi-chart" style="height: 280px"></div>
@@ -711,6 +793,24 @@
         <template #headerCell="{ column }">
           <div class="bi-th">
             <span class="bi-th-title" :title="column.tip">{{ column.title }}</span>
+            <a-tooltip placement="top">
+              <template #title>
+                <div class="bi-metric-tip">
+                  <div class="bi-metric-tip-title">{{ column.title }}</div>
+                  <div v-if="column.formula" class="bi-metric-tip-line">
+                    <span class="bi-metric-tip-k">公式</span>
+                    <span class="bi-metric-tip-formula">{{ column.formula }}</span>
+                  </div>
+                  <div class="bi-metric-tip-line">
+                    <span class="bi-metric-tip-k">口径</span>{{ column.tip }}
+                  </div>
+                </div>
+              </template>
+              <span
+                class="bi-info bi-th-info"
+                :data-marker="'BI报表Demo-列头指标说明-' + column.title + '-鼠标移入查看该列口径与计算公式'"
+              >ⓘ</span>
+            </a-tooltip>
             <a-dropdown :trigger="['click']" placement="bottomRight">
               <span
                 class="bi-th-sort"
@@ -775,6 +875,8 @@
       <ul>
         <li>BI报表Demo-页面结构：Demo说明 → 顶部信息栏 → 全局筛选区域 → 指标卡 → 图表（主图整行 + 两个半宽）→ 明细表</li>
         <li>BI报表Demo-指标卡区：按需添加，一行不超过 4 个、最多 2 行；示例覆盖纯数值、迷你趋势、迷你柱状、环形进度、进度条、辅助信息六种卡片样式</li>
+        <li>BI报表Demo-指标说明：指标卡、图表标题、明细表指标列均带 ⓘ，鼠标移入展示指标口径与计算公式（如 eCPM = Revenue ÷ 展示量 × 1000）</li>
+        <li>BI报表Demo-统计区间：指标卡区、每张图表卡、明细表均展示「统计区间 + 单位 + 数据更新至」，与全局数据期保持一致</li>
         <li>BI报表Demo-数据期筛选：时间周期（日/周/月/季/年）+ 日期 picker 联动；切换周期时日期面板自动切换，各周期有专属默认值</li>
         <li>BI报表Demo-日期快捷按钮：10 个按钮内嵌于日期 picker 下拉面板，点击自动切换到对应周期并填好范围</li>
         <li>BI报表Demo-查询：复杂报表采用「点击查询」触发，按钮 loading 期间禁止重复提交</li>
@@ -1314,6 +1416,8 @@ const appliedSeed = ref(1)
 const appliedProducts = ref([...filterProducts.value])
 const appliedRegions = ref([...filterRegions.value])
 const appliedPeriod = ref('day')
+/* 已生效的数据期：统计区间与图表 X 轴以查询后的范围为准，避免未点查询时标签先变 */
+const appliedRange = ref([...rangeByPeriod('day')])
 const activeDrill = ref('')
 
 watch(filterProducts, () => { filterVersions.value = [] })
@@ -1327,6 +1431,7 @@ const handleQuery = () => {
     appliedProducts.value = [...filterProducts.value]
     appliedRegions.value = [...filterRegions.value]
     appliedPeriod.value = timePeriod.value
+    appliedRange.value = [...dateRange.value]
     querying.value = false
     demoState.value = 'normal'
   }, 600)
@@ -1365,7 +1470,10 @@ const localFilterProducts = ref([])
 const localFilterAdTypes = ref([])
 /* 已生效的局部条件：用于驱动图表示例数据 */
 const localApplied = reactive({ metric: 'revenue', products: [], adTypes: [] })
-const localFilterTitle = computed(() => localFilterTitles[localFilterKey.value] || '')
+const localFilterTitle = computed(() => {
+  if (localFilterKey.value === 'trend') return `${trendSeries.value.name} 趋势`
+  return localFilterTitles[localFilterKey.value] || ''
+})
 
 const resetLocalExtra = () => {
   localFilterMetric.value = 'revenue'
@@ -1424,7 +1532,7 @@ const rand = (i, s) => Math.abs(Math.sin((i + 1) * (s + 1) * 1.37))
 const updatedAt = dayjs().subtract(1, 'day').format('YYYY-MM-DD')
 
 const dayLabels = computed(() => {
-  const [start, end] = dateRange.value
+  const [start, end] = appliedRange.value
   const days = Math.max(1, dayjs(end).diff(dayjs(start), 'day') + 1)
   const n = Math.min(days, 30)
   return Array.from({ length: n }, (_, i) => dayjs(end).subtract(n - 1 - i, 'day').format('MM-DD'))
@@ -1478,7 +1586,8 @@ const kpis = computed(() => {
       up: true,
       type: 'plain',
       typeLabel: '纯数值卡',
-      tip: '所选数据期内按天汇总的广告收入（USD），含 IAP 与 IAA 分成'
+      tip: '所选数据期内按天汇总的广告变现收入（USD），不含应用内购买',
+      formula: 'Revenue = 联盟广告收入 + IAA 变现收入'
     },
     {
       key: 'dau',
@@ -1490,7 +1599,8 @@ const kpis = computed(() => {
       typeLabel: '数值+迷你趋势',
       sparkPoints: pointsA,
       areaPoints: `0,32 ${pointsA} 120,32`,
-      tip: '日活跃用户数，按设备去重统计；迷你趋势为近 14 天走势'
+      tip: '日活跃用户数，按设备去重统计；迷你趋势为近 14 天走势',
+      formula: 'DAU = 当日活跃设备数（按设备 ID 去重）'
     },
     {
       key: 'ecpm',
@@ -1501,7 +1611,8 @@ const kpis = computed(() => {
       type: 'bars',
       typeLabel: '数值+迷你柱状',
       bars,
-      tip: '每千次广告展示收入，按所选品类与地区加权计算'
+      tip: '每千次广告展示收入，按所选品类与地区加权计算',
+      formula: 'eCPM = Revenue ÷ 展示量 × 1000'
     },
     {
       key: 'fill',
@@ -1512,7 +1623,8 @@ const kpis = computed(() => {
       type: 'ring',
       typeLabel: '数值+环形进度',
       percent: fill,
-      tip: '广告请求中获得有效广告返回的占比'
+      tip: '广告请求中获得有效广告返回的占比',
+      formula: '填充率 = 填充成功次数 ÷ 广告请求次数 × 100%'
     },
     {
       key: 'imp',
@@ -1524,7 +1636,8 @@ const kpis = computed(() => {
       typeLabel: '数值+进度条',
       percent: 76,
       helper: '目标完成度 76%',
-      tip: '广告实际展示次数，进度条为目标完成度，竖线为当日目标基准'
+      tip: '广告实际展示次数，进度条为目标完成度，竖线为当日目标基准',
+      formula: '展示量 = 广告返回后的实际渲染次数（去重前）'
     },
     {
       key: 'ctr',
@@ -1535,7 +1648,8 @@ const kpis = computed(() => {
       type: 'helper',
       typeLabel: '数值+辅助信息',
       helper: '日均点击 24,180',
-      tip: '广告点击量 / 展示量，辅助信息展示日均点击规模'
+      tip: '广告点击量 / 展示量，辅助信息展示日均点击规模',
+      formula: '点击率 = 广告点击量 ÷ 展示量 × 100%'
     },
     {
       key: 'iaa',
@@ -1547,7 +1661,8 @@ const kpis = computed(() => {
       typeLabel: '数值+迷你趋势',
       sparkPoints: pointsB,
       areaPoints: `0,32 ${pointsB} 120,32`,
-      tip: '激励视频、插屏等广告变现收入，迷你趋势为近 14 天走势'
+      tip: '激励视频、插屏等广告变现收入，迷你趋势为近 14 天走势',
+      formula: 'IAA 收入 = 激励视频收入 + 插屏收入 + 其他广告收入'
     },
     {
       key: 'roi',
@@ -1559,7 +1674,8 @@ const kpis = computed(() => {
       typeLabel: '数值+环形进度',
       percent: Math.min(100, (roi / 2) * 100),
       helper: '目标 2.00',
-      tip: '投放回收 / 投放消耗，环形进度为相对目标 2.00 的达成度'
+      tip: '投放回收 / 投放消耗，环形进度为相对目标 2.00 的达成度',
+      formula: 'ROI = 投放回收金额 ÷ 投放消耗金额'
     }
   ]
 })
@@ -1596,6 +1712,13 @@ const trendSeries = computed(() => {
   }
   return { name: 'Revenue', unit: '$', data: trendValues.value }
 })
+
+const trendFormulaMap = {
+  Revenue: 'Revenue = 联盟广告收入 + IAA 变现收入',
+  展示量: '展示量 = 广告返回后的实际渲染次数（去重前）',
+  ECPM: 'ECPM = Revenue ÷ 展示量 × 1000'
+}
+const trendFormula = computed(() => trendFormulaMap[trendSeries.value.name] || '')
 
 const localBars = computed(() => {
   if (!localApplied.products.length) return productBars.value
@@ -1656,12 +1779,12 @@ const dimensionDefs = [
   { key: 'region', title: '区域', dataIndex: 'region', width: 110, tip: '用户所属国家 / 区域' }
 ]
 const metricDefs = [
-  { key: 'revenue', title: 'Revenue', width: 130, align: 'right', tip: '广告收入（USD），按当前分组维度汇总，保留 2 位小数' },
-  { key: 'completionRate', title: '完播率', width: 110, align: 'right', tip: '完播次数 / 播放次数，展示为百分比保留 2 位小数' },
-  { key: 'spend', title: '实际消耗', width: 120, align: 'right', tip: '买量实际消耗（USD），不含返点与折扣' },
-  { key: 'impressions', title: '展示量', width: 110, align: 'right', tip: '广告展示次数，去重前口径' },
-  { key: 'ecpm', title: 'ECPM', width: 110, align: 'right', tip: 'ECPM = Revenue / 展示量 × 1000，保留 2 位小数' },
-  { key: 'fillRate', title: '填充率', width: 110, align: 'right', tip: '填充率 = 填充成功次数 / 请求次数，展示为百分比保留 2 位小数' }
+  { key: 'revenue', title: 'Revenue', width: 130, align: 'right', tip: '广告收入（USD），按当前分组维度汇总，保留 2 位小数', formula: 'Revenue = 联盟广告收入 + IAA 变现收入' },
+  { key: 'completionRate', title: '完播率', width: 110, align: 'right', tip: '完播次数 / 播放次数，展示为百分比保留 2 位小数', formula: '完播率 = 完播次数 ÷ 播放次数 × 100%' },
+  { key: 'spend', title: '实际消耗', width: 120, align: 'right', tip: '买量实际消耗（USD），不含返点与折扣', formula: '实际消耗 = 买量消耗 - 返点与折扣' },
+  { key: 'impressions', title: '展示量', width: 110, align: 'right', tip: '广告展示次数，去重前口径', formula: '展示量 = 广告返回后的实际渲染次数（去重前）' },
+  { key: 'ecpm', title: 'ECPM', width: 110, align: 'right', tip: 'ECPM = Revenue / 展示量 × 1000，保留 2 位小数', formula: 'ECPM = Revenue ÷ 展示量 × 1000' },
+  { key: 'fillRate', title: '填充率', width: 110, align: 'right', tip: '填充率 = 填充成功次数 / 请求次数，展示为百分比保留 2 位小数', formula: '填充率 = 填充成功次数 ÷ 广告请求次数 × 100%' }
 ]
 const dimensionOptions = dimensionDefs.map((d) => ({ value: d.key, label: d.title }))
 const selectedDims = ref(['date', 'product', 'channel'])
@@ -1684,7 +1807,8 @@ const tableColumns = computed(() =>
     width: col.width,
     align: col.align,
     fixed: col.fixed,
-    tip: col.tip
+    tip: col.tip,
+    formula: col.formula
   }))
 )
 
@@ -1735,7 +1859,7 @@ const sortedTableRows = computed(() => {
 })
 
 const tableRangeText = computed(() => {
-  const [start, end] = dateRange.value
+  const [start, end] = appliedRange.value
   return `${start.format('YYYY年MM月DD日')} ~ ${end.format('YYYY年MM月DD日')}`
 })
 const maskName = (name) => {
@@ -1852,10 +1976,16 @@ const trendOption = () => ({
 })
 
 const barOption = () => ({
-  grid: { left: 72, right: 24, top: 16, bottom: 28 },
+  grid: { left: 108, right: 24, top: 16, bottom: 28 },
   tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v) => fmtMoney(v) },
   xAxis: { type: 'value', ...axisStyle, axisLabel: { ...axisStyle.axisLabel, formatter: (v) => '$' + fmtNum(v) } },
-  yAxis: { type: 'category', data: localBars.value.map((p) => p.name), ...axisStyle, splitLine: { show: false } },
+  yAxis: {
+    type: 'category',
+    data: localBars.value.map((p) => p.name),
+    ...axisStyle,
+    splitLine: { show: false },
+    axisLabel: { ...axisStyle.axisLabel, width: 96, overflow: 'truncate' }
+  },
   series: [{
     type: 'bar',
     barWidth: 18,
@@ -2085,6 +2215,21 @@ onBeforeUnmount(() => {
 .bi-filter-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
 .bi-filter-source { margin-top: 8px; font-size: 12px; color: #8c98a8; }
 
+/* 数据区域的统计区间 / 单位说明 */
+.bi-area-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin: 0 0 12px; font-size: 12px; line-height: 20px; color: #6b7a94;
+}
+.bi-card-meta { margin: 0 0 6px; }
+.bi-area-meta-sep { color: #d6dbe4; }
+
+/* 指标说明浮层：口径 + 计算公式 */
+.bi-metric-tip { max-width: 300px; font-size: 12px; line-height: 1.7; }
+.bi-metric-tip-title { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.bi-metric-tip-line { display: flex; gap: 6px; align-items: flex-start; }
+.bi-metric-tip-k { flex: none; color: #b8c4d6; }
+.bi-metric-tip-formula { font-family: Consolas, 'Courier New', monospace; word-break: break-all; }
+
 /* KPI */
 .bi-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .bi-kpi {
@@ -2092,7 +2237,7 @@ onBeforeUnmount(() => {
   padding: 16px; min-height: 140px;
   display: flex; flex-direction: column;
 }
-.bi-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bi-kpi-head { display: flex; align-items: center; justify-content: flex-start; gap: 4px; }
 .bi-kpi-label { font-size: 12px; color: #8c98a8; }
 .bi-kpi-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bi-kpi-value { font-size: 24px; line-height: 34px; font-weight: 700; color: #1f1f1f; margin-top: 2px; }
@@ -2175,6 +2320,7 @@ onBeforeUnmount(() => {
 .bi-sort-hint a { color: #1677ff; }
 .bi-th { display: inline-flex; align-items: center; gap: 6px; }
 .bi-th-title { white-space: nowrap; }
+.bi-th-info { font-size: 12px; }
 .bi-th-sort {
   display: inline-flex; align-items: center; justify-content: center;
   width: 18px; height: 18px; border-radius: 4px;
