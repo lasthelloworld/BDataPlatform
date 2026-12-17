@@ -254,6 +254,67 @@
     </div>
 
 
+    <!-- 5. 自定义列（勾选 + 拖动排序） -->
+    <div id="widget-columns" class="sw-card">
+      <div
+        class="sw-card-head sw-card-toggle"
+        data-marker="控件交互-区块折叠-自定义列"
+        @click="toggleSection('columns')"
+      >
+        <div>
+          <div class="sw-card-title">⑤ 自定义列（勾选 + 拖动排序）</div>
+          <div class="sw-card-desc">左侧勾选指标列，右侧按已选顺序展示；支持的列可拖动调整顺序，列顺序即表格从左到右的展示顺序</div>
+        </div>
+        <div class="sw-card-head-right">
+          <a-tag color="blue">表格常用</a-tag>
+          <span class="sw-collapse-arrow" :class="{ open: isSectionOpen('columns') }">▾</span>
+        </div>
+      </div>
+
+      <div v-show="isSectionOpen('columns')" class="sw-card-body">
+        <div class="sw-demo-label">Demo 实例</div>
+        <div class="sw-inline-row">
+          <a-button
+            type="primary"
+            data-marker="控件交互-自定义列-打开勾选与拖动排序弹窗"
+            @click="columnModalOpen = true"
+          >
+            自定义列（已选 {{ demoColumnOrder.length }} 列）
+          </a-button>
+        </div>
+        <div class="sw-column-preview">
+          <span class="sw-column-preview-label">当前列顺序</span>
+          <span v-for="(k, i) in demoColumnOrder" :key="k" class="sw-column-chip">{{ i + 1 }}. {{ demoColumnTitle(k) }}</span>
+        </div>
+
+        <div class="sw-scene">
+          <span class="sw-scene-title">使用场景</span>
+          <span class="sw-scene-desc">明细表、明细报表需要按人调整指标列显示与先后顺序，如把 Revenue、ECPM 放到最前，或隐藏不关注的指标</span>
+        </div>
+
+        <div class="sw-rules">
+          <div class="sw-rules-title">交互描述</div>
+          <div class="sw-rule-item">• 弹窗分左右两栏：左侧按分组勾选可选列，右侧展示「已选择 N 列」及当前顺序</div>
+          <div class="sw-rule-item">• 指标按业务归类：投放维（消耗、展示量）、变现维（Revenue、ECPM、填充率）、本地转化指标、三方转化指标</div>
+          <div class="sw-rule-item">• 右侧每行带拖动手柄，按住拖动即可调整顺序；拖动时目标位置以半透明占位提示</div>
+          <div class="sw-rule-item">• 点击行尾 × 移除该列；「清除」清空已选；至少保留 1 列才可确定</div>
+          <div class="sw-rule-item">• 点击确定后立即生效：表格列按新顺序渲染，导出字段顺序与页面保持一致；取消不保存</div>
+          <div class="sw-rules-title mt">注意事项</div>
+          <div class="sw-rule-item">• 维度列固定在最左侧，不参与自定义列排序；冻结维度与列顺序互不影响</div>
+          <div class="sw-rule-item">• 列顺序属于个人视图配置，需写入 URL / 个人视图，刷新与分享后可还原</div>
+          <div class="sw-rule-item">• 列数较多时表格出现横向滚动，排序、筛选、下钻等能力不得因列顺序变化而失效</div>
+        </div>
+      </div>
+    </div>
+
+    <CustomColumnModal
+      v-model:open="columnModalOpen"
+      :groups="demoColumnGroups"
+      :model-value="demoColumnOrder"
+      @confirm="applyDemoColumnOrder"
+    />
+
+
     <div class="sw-spec-section" data-marker="控件交互-控件规格速查表-设计参考，非控件交互项">
       <div class="sw-spec-head">
         <h3 class="sw-spec-title">控件规格速查表</h3>
@@ -283,6 +344,7 @@
         <li>控件交互-级联：父级 watch 清空子级，父级为空时子级 disabled</li>
         <li>控件交互-批量录入：后端开关控制按钮显隐；弹窗输入内容后点击「远程搜索」调用后端校验，勾选结果后确定录入</li>
         <li>控件交互-数据期筛选：时间周期（日/周/月/季/年）与日期范围紧邻联动，切换周期时面板、中文格式、默认范围与快捷按钮同步变化</li>
+        <li>控件交互-自定义列：左侧勾选指标列，右侧拖动调整列顺序，确定后表格列顺序与导出顺序同步生效</li>
       </ul>
     </details>
 
@@ -348,6 +410,7 @@ import 'dayjs/locale/zh-cn'
 import weekday from 'dayjs/plugin/weekday'
 import localeData from 'dayjs/plugin/localeData'
 import quarterOfYear from 'dayjs/plugin/quarterOfYear'
+import CustomColumnModal from './CustomColumnModal.vue'
 
 dayjs.extend(weekday)
 dayjs.extend(localeData)
@@ -500,12 +563,38 @@ function applyBatchInput() {
   batchModalOpen.value = false
 }
 
+/* ==================== ⑤ 自定义列（勾选 + 拖动排序） ==================== */
+const columnModalOpen = ref(false)
+const demoMetricDefs = [
+  { key: 'spend', title: '实际消耗' },
+  { key: 'impressions', title: '展示量' },
+  { key: 'revenue', title: 'Revenue' },
+  { key: 'ecpm', title: 'ECPM' },
+  { key: 'fillRate', title: '填充率' },
+  { key: 'completionRate', title: '完播率' },
+  { key: 'localCvr', title: '本地转化率' },
+  { key: 'thirdCvr', title: '三方转化率' }
+]
+const demoColumnGroups = [
+  { key: 'delivery', label: '投放维', items: demoMetricDefs.filter((m) => ['spend', 'impressions'].includes(m.key)) },
+  { key: 'monetize', label: '变现维', items: demoMetricDefs.filter((m) => ['revenue', 'ecpm', 'fillRate'].includes(m.key)) },
+  { key: 'local', label: '本地转化指标', items: demoMetricDefs.filter((m) => ['completionRate', 'localCvr'].includes(m.key)) },
+  { key: 'third', label: '三方转化指标', items: demoMetricDefs.filter((m) => ['thirdCvr'].includes(m.key)) }
+]
+const demoColumnOrder = ref(demoMetricDefs.map((m) => m.key))
+const demoColumnTitle = (key) => demoMetricDefs.find((m) => m.key === key)?.title || key
+const applyDemoColumnOrder = (order) => {
+  demoColumnOrder.value = [...order]
+  message.success(`列配置已更新，共 ${order.length} 列`)
+}
+
 /* ==================== 控件目录 / 快速定位 / 区块折叠 ==================== */
 const sections = [
   { key: 'multi', label: '① 多选下拉（左待选 · 右已选 · 排除模式）' },
   { key: 'single', label: '② 单选（可搜索）' },
   { key: 'cascade', label: '③ 级联下拉（有依赖关系）' },
-  { key: 'period', label: '④ 数据期筛选（时间周期 + 日期范围联动）' }
+  { key: 'period', label: '④ 数据期筛选（时间周期 + 日期范围联动）' },
+  { key: 'columns', label: '⑤ 自定义列（勾选 + 拖动排序）' }
 ]
 const sectionOptions = sections.map((s) => ({ value: s.key, label: s.label }))
 const activeSection = ref(undefined)
@@ -761,6 +850,12 @@ const specRows = [
 .sw-period-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sw-period-label { font-size: 13px; color: #475569; }
 .sw-period-tip { margin-top: 8px; font-size: 12px; color: #6b7a94; }
+.sw-column-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.sw-column-preview-label { font-size: 12px; color: #9ca3af; }
+.sw-column-chip {
+  padding: 2px 8px; border: 1px solid #d6e4ff; border-radius: 4px;
+  background: #f7fbff; color: #0958d9; font-size: 12px;
+}
 .sw-scene {
   margin-top: 12px; padding: 8px 12px;
   border-left: 3px solid #1677ff; border-radius: 4px;

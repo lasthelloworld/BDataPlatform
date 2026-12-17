@@ -1,4 +1,5 @@
 <template>
+  <a-config-provider :locale="zhCN">
   <div class="bi-demo-root">
     <!-- 顶部 Tab 切换：设计目的 / 整体 Demo / 控件交互 -->
     <a-tabs v-model:activeKey="demoTab" size="large" class="bi-demo-tabs">
@@ -30,9 +31,9 @@
                   降低各业务部门的理解偏差与误解，减少沟通成本。数据不光关注准确性、及时性、稳定性，还要提升可阅读性、统一口径、简化用户理解成本。
                 </p>
 
-                <details class="bi-case-fold" data-marker="BI报表Demo-设计目的-口径问题案例集-折叠查看4个真实问题案例">
+                <details class="bi-case-fold" data-marker="BI报表Demo-设计目的-口径问题案例集-折叠查看6个真实问题案例">
                   <summary>
-                    <span>问题案例（4）</span>
+                    <span>问题案例（6）</span>
                     <span class="bi-case-fold-hint">点击展开查看脱敏截图</span>
                   </summary>
 
@@ -96,6 +97,40 @@
                       <p class="bi-case-desc">
                         报表未说明指标的数据来源：哪些表取三方广告数据、哪些取本地事件点位、哪些是消耗买量设备的收入、哪些是全量设备的收入、哪些是订单 + 广告收入。需在全局说明中逐项标注每类指标的取数来源。
                       </p>
+                    </div>
+
+                    <div class="bi-case">
+                      <div class="bi-case-head">
+                        <span class="bi-case-no">案例 5</span>
+                        <span class="bi-case-title">同类报表命名相近、更新频率未说明</span>
+                      </div>
+                      <p class="bi-case-desc">
+                        「素材使用报表」与「素材报表」名称相近，但数据来源、统计口径与拉取频次均未在报表内说明；投放运营无法判断两张报表的差异与适用场景，只能反复询问数据同学。
+                      </p>
+                      <a-image
+                        :src="case4Img"
+                        :width="'100%'"
+                        class="bi-case-img"
+                        data-marker="BI报表Demo-设计目的-案例5截图-已脱敏，展示素材报表与素材使用报表拉取频次不清晰"
+                      />
+                      <div class="bi-case-caption">截图已脱敏：人名与右侧水印已模糊，仅保留提问内容</div>
+                    </div>
+
+                    <div class="bi-case">
+                      <div class="bi-case-head">
+                        <span class="bi-case-no">案例 6</span>
+                        <span class="bi-case-title">指标统计汇总口径不好理解</span>
+                      </div>
+                      <p class="bi-case-desc">
+                        用户查看一段时间内各投手的 ROAS 时，发现累计 ROI（cum ROI）比 ROI D3 还小，无法从报表说明中判断这是「累计回收 vs 首日 / 3 日回收」的口径差异，还是数据异常。需说明累计指标的统计窗口、计算方式，以及各回收周期口径之间的关系。
+                      </p>
+                      <a-image
+                        :src="case5Img"
+                        :width="'100%'"
+                        class="bi-case-img"
+                        data-marker="BI报表Demo-设计目的-案例6截图-已脱敏，展示累计ROI与ROI D3口径难以理解"
+                      />
+                      <div class="bi-case-caption">截图已脱敏：人名与水印已模糊，仅保留报表筛选区与提问内容</div>
                     </div>
                   </div>
                 </details>
@@ -232,6 +267,8 @@
           <a-range-picker
             v-model:value="dateRange"
             :picker="pickerType"
+            :format="dateDisplayFormat"
+            :placeholder="datePlaceholder"
             :allow-clear="false"
             :presets="timePeriod === 'day' ? datePresets : null"
             :show-time="false"
@@ -398,6 +435,8 @@
     >
     <div class="bi-area-meta" data-marker="BI报表Demo-指标卡区-统计时间与数据更新说明">
       <span>统计时间：{{ tableRangeText }}</span>
+      <span class="bi-area-meta-sep">|</span>
+      <span>统计粒度：按{{ periodLabelMap[appliedPeriod] }}汇总</span>
       <span class="bi-area-meta-sep">|</span>
       <span>金额单位：$，数据单位：次</span>
       <span class="bi-area-meta-sep">|</span>
@@ -729,7 +768,7 @@
       doc-ref="规范 9"
       :rules="tableRules"
     >
-    <div class="bi-card bi-table-card" data-marker="BI报表Demo-明细表-支持维度分组、冻结维度、自定义字段、组内排序与导出">
+    <div class="bi-card bi-table-card" data-marker="BI报表Demo-明细表-支持维度分组、冻结维度、自定义列拖动排序、组内排序与导出">
       <div class="bi-card-head bi-table-head">
         <span class="bi-card-title">明细数据</span>
         <span class="bi-table-meta">统计区间：{{ tableRangeText }} · 单位：$</span>
@@ -761,10 +800,10 @@
         </div>
         <div class="bi-toolbar-right">
           <a-button
-            data-marker="BI报表Demo-自定义字段-控制指标列显示隐藏"
+            data-marker="BI报表Demo-自定义列-勾选指标列并拖动调整列顺序"
             @click="openFieldModal"
           >
-            自定义字段
+            自定义列
           </a-button>
           <a-button
             type="primary"
@@ -837,7 +876,7 @@
           <template v-if="column.key === 'product'">{{ record.productMasked }}</template>
           <template v-else-if="column.key === 'revenue' || column.key === 'spend'">{{ fmtMoney(record[column.key]) }}</template>
           <template v-else-if="column.key === 'ecpm'">{{ fmtMoney(record.ecpm) }}</template>
-          <template v-else-if="column.key === 'fillRate' || column.key === 'completionRate'">
+          <template v-else-if="['fillRate', 'completionRate', 'localCvr', 'thirdCvr'].includes(column.key)">
             {{ fmtPct(record[column.key]) }}
           </template>
           <template v-else-if="column.key === 'impressions'">{{ fmtNum(record.impressions) }}</template>
@@ -845,29 +884,13 @@
       </a-table>
     </div>
 
-    <!-- 自定义字段弹窗 -->
-    <a-modal
+    <!-- 自定义列弹窗：左侧勾选、右侧拖动排序 -->
+    <CustomColumnModal
       v-model:open="fieldModalOpen"
-      title="自定义字段"
-      :width="420"
-      data-marker="BI报表Demo-自定义字段弹窗-勾选控制指标列显示隐藏"
-    >
-      <div class="bi-field-hint">勾选需要展示的指标列，维度列不受影响。</div>
-      <a-checkbox
-        v-for="m in metricDefs"
-        :key="m.key"
-        class="bi-field-item"
-        :checked="!draftHidden.includes(m.key)"
-        @change="(e) => toggleDraftField(m.key, e.target.checked)"
-      >
-        {{ m.title }}
-      </a-checkbox>
-      <template #footer>
-        <a-button @click="resetFieldConfig">重置</a-button>
-        <a-button @click="fieldModalOpen = false">取消</a-button>
-        <a-button type="primary" @click="applyFieldConfig">确定</a-button>
-      </template>
-    </a-modal>
+      :groups="columnGroups"
+      :model-value="columnOrder"
+      @confirm="applyColumnOrder"
+    />
     </DemoSection>
 
     <details class="anno-details">
@@ -878,8 +901,9 @@
         <li>BI报表Demo-指标说明：指标卡、图表标题、明细表指标列均带 ⓘ，鼠标移入展示指标口径与计算公式（如 eCPM = Revenue ÷ 展示量 × 1000）</li>
         <li>BI报表Demo-统计区间：指标卡区、每张图表卡、明细表均展示「统计区间 + 单位 + 数据更新至」，与全局数据期保持一致</li>
         <li>BI报表Demo-数据期筛选：时间周期（日/周/月/季/年）+ 日期 picker 联动；切换周期时日期面板自动切换，各周期有专属默认值</li>
+        <li>BI报表Demo-数据期分组：日/周/月/季/年按自然周期分组并补齐首尾周期；图表 X 轴、tooltip 与明细表日期列同步，求和类按完整周期汇总，比率类只统计到所选结束日期</li>
         <li>BI报表Demo-日期快捷按钮：10 个按钮内嵌于日期 picker 下拉面板，点击自动切换到对应周期并填好范围</li>
-        <li>BI报表Demo-查询：复杂报表采用「点击查询」触发，按钮 loading 期间禁止重复提交</li>
+        <li>BI报表Demo-查询：点击查询后整页展示「查询中，请稍候…」全屏等待遮罩，等待期间禁止操作，返回后自动消失</li>
         <li>BI报表Demo-级联：产品变更后清空已选版本，父级为空时子级禁用</li>
         <li>BI报表Demo-图表联动：点击柱状图或环图的分类，可同步为明细表临时筛选，可清除</li>
         <li>BI报表Demo-图表局部筛选：每张图表卡可单独打开「图表名称 · 筛选条件」弹窗，确定后仅刷新当前图表并显示局部条件标签</li>
@@ -887,24 +911,67 @@
         <li>BI报表Demo-冻结维度项：控制维度列是否左固定，取消后随表格横向滚动</li>
         <li>BI报表Demo-列头排序：每列提供不排序 / 升序 / 降序 / 组内升序 / 组内降序，可叠加多次组内排序并显示优先级</li>
         <li>BI报表Demo-排序示例：渠道升序 → 完播率组内升序 → 实际消耗组内降序，用于筛选组内完播率高但消耗低的渠道</li>
-        <li>BI报表Demo-自定义字段：控制指标列显示 / 隐藏，维度列不受影响</li>
-        <li>BI报表Demo-导出数据：按当前维度、可见字段与排序结果导出 Excel（CSV）</li>
+        <li>BI报表Demo-自定义列：左侧勾选指标列、右侧拖动调整列顺序，维度列不受影响，列顺序同步影响表格与导出</li>
+        <li>BI报表Demo-导出数据：点击导出弹出居中进度弹窗，完成后自动关闭并用顶部轻提示收口；支持取消导出与后台继续</li>
         <li>BI报表Demo-数值格式：金额千分位 2 位小数，百分比 2 位小数，空值显示「—」</li>
       </ul>
     </details>
+
+    <!-- 统一反馈：查询走全屏等待遮罩，导出走居中进度弹窗 -->
+    <LoadingOverlay :open="queryOverlay" text="查询中，请稍候…" />
+    <a-modal
+      v-model:open="exportOpen"
+      :closable="false"
+      :mask-closable="false"
+      :keyboard="false"
+      :footer="null"
+      :width="560"
+      centered
+      title="导出明细数据"
+      data-marker="BI报表Demo-导出进度弹窗-展示进度与行数，支持取消与后台继续"
+    >
+      <div class="bi-export-file">
+        <span class="bi-export-name">明细数据_2026-12-11.csv</span>
+        <span class="bi-export-scope">当前维度 · 可见字段 · {{ sortedTableRows.length }} 行</span>
+      </div>
+      <div class="bi-export-percent">{{ Math.round(exportPercent) }}<span>%</span></div>
+      <a-progress
+        :percent="Math.round(exportPercent)"
+        :status="exportState === 'done' ? 'success' : 'active'"
+        :show-info="false"
+      />
+      <div class="bi-export-hint">
+        {{ exportState === 'done' ? '导出完成，文件已开始下载' : '正在按当前维度与排序生成文件，请稍候…' }}
+      </div>
+      <div class="bi-export-actions">
+        <template v-if="exportState === 'running'">
+          <a-button data-marker="BI报表Demo-取消导出-终止导出且不生成文件" @click="cancelExport">取消导出</a-button>
+          <a-button type="primary" data-marker="BI报表Demo-后台继续-关闭弹窗，完成后通知" @click="backgroundExport">后台继续</a-button>
+        </template>
+        <template v-else>
+          <a-button type="primary" data-marker="BI报表Demo-导出完成-关闭弹窗" @click="exportOpen = false">知道了</a-button>
+        </template>
+      </div>
+    </a-modal>
         </div><!-- /bi-demo -->
       </a-tab-pane>
 
       <a-tab-pane key="widgets" tab="控件交互">
         <SelectWidget />
       </a-tab-pane>
+
+      <a-tab-pane key="states" tab="状态与反馈">
+        <StateFeedback />
+      </a-tab-pane>
     </a-tabs>
   </div><!-- /bi-demo-root -->
+  </a-config-provider>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { message, notification } from 'ant-design-vue'
+import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import * as echarts from 'echarts'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
@@ -915,9 +982,14 @@ dayjs.extend(localeData)
 dayjs.locale('zh-cn')
 import DemoSection from './DemoSection.vue'
 import SelectWidget from './SelectWidget.vue'
+import StateFeedback from './StateFeedback.vue'
+import LoadingOverlay from './LoadingOverlay.vue'
+import CustomColumnModal from './CustomColumnModal.vue'
 import case1Img from './assets/cases/case1.png'
 import case2Img from './assets/cases/case2.png'
 import case3Img from './assets/cases/case3.png'
+import case4Img from './assets/cases/case4.png'
+import case5Img from './assets/cases/case5.png'
 import MultiTransferSelect from '../../components/MultiTransferSelect.vue'
 
 /* ==================== 顶部 Tab ==================== */
@@ -1119,7 +1191,7 @@ const tableRules = [
   {
     title: '字段与导出',
     items: [
-      '右侧「自定义字段」控制指标列显示 / 隐藏，维度列不受影响；配置即时生效。',
+      '右侧「自定义列」控制指标列显示 / 隐藏与列顺序：左侧勾选、右侧拖动排序，维度列不受影响；配置即时生效。',
       '「导出数据」按当前筛选、已选维度、可见字段与排序结果导出 Excel（CSV），内容与页面一致。'
     ]
   },
@@ -1356,6 +1428,30 @@ const pickerType = computed(() => {
   return m[timePeriod.value]
 })
 
+// 日期显示格式：随周期切换，统一使用中文
+const dateDisplayFormat = computed(() => {
+  const m = {
+    day: 'YYYY-MM-DD',
+    week: 'YYYY年第ww周',
+    month: 'YYYY年MM月',
+    quarter: 'YYYY年第Q季度',
+    year: 'YYYY年'
+  }
+  return m[timePeriod.value] || m.day
+})
+
+// 日期占位文案：避免 Ant Design 默认英文（Start week / Start month 等）
+const datePlaceholder = computed(() => {
+  const m = {
+    day: ['开始日期', '结束日期'],
+    week: ['开始周', '结束周'],
+    month: ['开始月', '结束月'],
+    quarter: ['开始季度', '结束季度'],
+    year: ['开始年份', '结束年份']
+  }
+  return m[timePeriod.value] || m.day
+})
+
 // 各周期默认值
 const rangeByPeriod = (period) => {
   const t = dayjs()
@@ -1410,6 +1506,8 @@ const moreFilterValues = reactive(
 )
 
 const querying = ref(false)
+/* 查询等待遮罩：等待期间禁止操作，返回后自动消失 */
+const queryOverlay = ref(false)
 const demoState = ref('normal')
 const seed = ref(1)
 const appliedSeed = ref(1)
@@ -1424,6 +1522,7 @@ watch(filterProducts, () => { filterVersions.value = [] })
 
 const handleQuery = () => {
   querying.value = true
+  queryOverlay.value = true
   demoState.value = 'loading'
   setTimeout(() => {
     appliedSeed.value = seed.value + 1
@@ -1433,8 +1532,9 @@ const handleQuery = () => {
     appliedPeriod.value = timePeriod.value
     appliedRange.value = [...dateRange.value]
     querying.value = false
+    queryOverlay.value = false
     demoState.value = 'normal'
-  }, 600)
+  }, 1200)
 }
 
 const handleReset = () => {
@@ -1531,17 +1631,76 @@ const clearLocalFilter = (key) => {
 const rand = (i, s) => Math.abs(Math.sin((i + 1) * (s + 1) * 1.37))
 const updatedAt = dayjs().subtract(1, 'day').format('YYYY-MM-DD')
 
-const dayLabels = computed(() => {
+/* 数据期分组：按规范 5.2.6，日/周/月/季/年分别按自然周期分组，首尾周期补齐 */
+const periodGroups = computed(() => {
   const [start, end] = appliedRange.value
-  const days = Math.max(1, dayjs(end).diff(dayjs(start), 'day') + 1)
-  const n = Math.min(days, 30)
-  return Array.from({ length: n }, (_, i) => dayjs(end).subtract(n - 1 - i, 'day').format('MM-DD'))
+  const s = dayjs(start).startOf('day')
+  const e = dayjs(end).startOf('day')
+  const period = appliedPeriod.value
+  const groups = []
+  const pushGroup = (gStart, gEnd, label) => {
+    const days = Math.max(1, gEnd.diff(gStart, 'day') + 1)
+    const effStart = gStart.isBefore(s, 'day') ? s : gStart
+    const effEnd = gEnd.isAfter(e, 'day') ? e : gEnd
+    groups.push({
+      key: gStart.format('YYYY-MM-DD'),
+      label,
+      rangeText: `${gStart.format('YYYY-MM-DD')} ~ ${gEnd.format('YYYY-MM-DD')}`,
+      days,
+      effectiveDays: Math.max(1, effEnd.diff(effStart, 'day') + 1)
+    })
+  }
+
+  if (period === 'day') {
+    for (let d = s; !d.isAfter(e, 'day'); d = d.add(1, 'day')) {
+      pushGroup(d, d, d.format('MM-DD'))
+    }
+    return groups
+  }
+
+  if (period === 'week') {
+    // 周一为一周起点；首周向前补齐、末周向后补齐
+    let cur = s.subtract((s.day() + 6) % 7, 'day')
+    while (!cur.isAfter(e, 'day')) {
+      const wEnd = cur.add(6, 'day')
+      pushGroup(cur, wEnd, `${cur.format('MM-DD')}~${wEnd.format('MM-DD')}`)
+      cur = cur.add(7, 'day')
+    }
+    return groups
+  }
+
+  if (period === 'month') {
+    let cur = s.startOf('month')
+    while (!cur.isAfter(e, 'month')) {
+      pushGroup(cur, cur.endOf('month'), cur.format('YYYY-MM'))
+      cur = cur.add(1, 'month')
+    }
+    return groups
+  }
+
+  if (period === 'quarter') {
+    let cur = s.startOf('quarter')
+    while (!cur.isAfter(e, 'month')) {
+      pushGroup(cur, cur.add(2, 'month').endOf('month'), `${cur.year()}-Q${Math.floor(cur.month() / 3) + 1}`)
+      cur = cur.add(3, 'month')
+    }
+    return groups
+  }
+
+  let cur = s.startOf('year')
+  while (!cur.isAfter(e, 'year')) {
+    pushGroup(cur, cur.endOf('year'), `${cur.year()}年`)
+    cur = cur.add(1, 'year')
+  }
+  return groups
 })
+
+const periodLabels = computed(() => periodGroups.value.map((g) => g.label))
 
 const trendValues = computed(() => {
   const base = appliedProducts.value.length || 1
-  return dayLabels.value.map((_, i) =>
-    Math.round((base * 2400 + Math.sin((i + appliedSeed.value) / 2.4) * 1100 + rand(i, appliedSeed.value) * 900 + i * 45) * 100) / 100
+  return periodGroups.value.map((g, i) =>
+    Math.round((base * 2400 + Math.sin((i + appliedSeed.value) / 2.4) * 1100 + rand(i, appliedSeed.value) * 900 + i * 45) * g.days * 100) / 100
   )
 })
 
@@ -1740,16 +1899,18 @@ const localPie = computed(() => {
 
 const tableRows = computed(() => {
   const rows = []
-  const days = dayLabels.value.slice(-14)
+  const groups = periodGroups.value
   const channels = ['Google', 'Facebook', 'TikTok', 'AppLovin', 'Unity']
-  days.forEach((day, di) => {
+  groups.forEach((g, di) => {
     appliedProducts.value.forEach((product, pi) => {
       appliedRegions.value.forEach((region, ri) => {
-        const revenue = 300 + rand(di * 7 + pi * 3 + ri, appliedSeed.value) * 2400
+        /* 求和类按补齐后的完整周期汇总，比率类只统计到所选结束日期 */
+        const revenue = (300 + rand(di * 7 + pi * 3 + ri, appliedSeed.value) * 2400) * g.days
         const impressions = Math.round(revenue * (85 + rand(di + pi, appliedSeed.value) * 60))
         rows.push({
-          id: `${day}-${product}-${region}`,
-          date: day,
+          id: `${g.key}-${product}-${region}`,
+          date: g.label,
+          dateRange: g.rangeText,
           product,
           productMasked: `产品-${String(pi + 1).padStart(2, '0')}`,
           channel: channels[(di + pi + ri) % channels.length],
@@ -1760,6 +1921,8 @@ const tableRows = computed(() => {
           impressions,
           ecpm: Math.round((revenue / impressions * 1000) * 100) / 100,
           fillRate: 0.62 + rand(di + ri, appliedSeed.value) * 0.35,
+          localCvr: 0.02 + rand(di + pi, appliedSeed.value + 7) * 0.12,
+          thirdCvr: 0.01 + rand(di + pi + ri, appliedSeed.value + 9) * 0.09,
           adType: ['开屏广告', '插屏广告', '激励视频', 'Banner', '原生广告'][(di + pi + ri) % 5]
         })
       })
@@ -1773,7 +1936,7 @@ const tableRows = computed(() => {
 
 /* ==================== 明细表：维度 / 指标 / 排序 / 字段配置 ==================== */
 const dimensionDefs = [
-  { key: 'date', title: '日期', dataIndex: 'date', width: 110, tip: '数据所属自然日（T+1 口径）' },
+  { key: 'date', title: '日期', dataIndex: 'date', width: 130, tip: '按当前时间周期分组后的日期区间：日=单日，周/月/季/年为自然周期（首尾周期补齐）' },
   { key: 'product', title: '产品', dataIndex: 'productMasked', width: 120, tip: '产品名称已脱敏，仅用于区分不同产品' },
   { key: 'channel', title: '渠道', dataIndex: 'channel', width: 120, tip: '广告投放渠道，控制分组粒度' },
   { key: 'region', title: '区域', dataIndex: 'region', width: 110, tip: '用户所属国家 / 区域' }
@@ -1784,14 +1947,22 @@ const metricDefs = [
   { key: 'spend', title: '实际消耗', width: 120, align: 'right', tip: '买量实际消耗（USD），不含返点与折扣', formula: '实际消耗 = 买量消耗 - 返点与折扣' },
   { key: 'impressions', title: '展示量', width: 110, align: 'right', tip: '广告展示次数，去重前口径', formula: '展示量 = 广告返回后的实际渲染次数（去重前）' },
   { key: 'ecpm', title: 'ECPM', width: 110, align: 'right', tip: 'ECPM = Revenue / 展示量 × 1000，保留 2 位小数', formula: 'ECPM = Revenue ÷ 展示量 × 1000' },
-  { key: 'fillRate', title: '填充率', width: 110, align: 'right', tip: '填充率 = 填充成功次数 / 请求次数，展示为百分比保留 2 位小数', formula: '填充率 = 填充成功次数 ÷ 广告请求次数 × 100%' }
+  { key: 'fillRate', title: '填充率', width: 110, align: 'right', tip: '填充率 = 填充成功次数 / 请求次数，展示为百分比保留 2 位小数', formula: '填充率 = 填充成功次数 ÷ 广告请求次数 × 100%' },
+  { key: 'localCvr', title: '本地转化率', width: 120, align: 'right', tip: '本地埋点转化次数 / 广告点击次数，展示为百分比保留 2 位小数', formula: '本地转化率 = 本地转化次数 ÷ 点击次数 × 100%' },
+  { key: 'thirdCvr', title: '三方转化率', width: 120, align: 'right', tip: '三方归因转化次数 / 广告点击次数，展示为百分比保留 2 位小数', formula: '三方转化率 = 三方转化次数 ÷ 点击次数 × 100%' }
 ]
 const dimensionOptions = dimensionDefs.map((d) => ({ value: d.key, label: d.title }))
 const selectedDims = ref(['date', 'product', 'channel'])
 const freezeDims = ref(true)
-const hiddenMetrics = ref([])
+/* 自定义列：columnOrder 即指标列的展示顺序，未包含的列不展示 */
+const columnOrder = ref(metricDefs.map((m) => m.key))
 const fieldModalOpen = ref(false)
-const draftHidden = ref([])
+const columnGroups = [
+  { key: 'delivery', label: '投放维', items: metricDefs.filter((m) => ['spend', 'impressions'].includes(m.key)) },
+  { key: 'monetize', label: '变现维', items: metricDefs.filter((m) => ['revenue', 'ecpm', 'fillRate'].includes(m.key)) },
+  { key: 'local', label: '本地转化指标', items: metricDefs.filter((m) => ['completionRate', 'localCvr'].includes(m.key)) },
+  { key: 'third', label: '三方转化指标', items: metricDefs.filter((m) => ['thirdCvr'].includes(m.key)) }
+]
 
 /* 维度按配置的父子顺序展示，子级不会跑到父级前面 */
 const tableColumns = computed(() =>
@@ -1799,7 +1970,9 @@ const tableColumns = computed(() =>
     ...dimensionDefs
       .filter((d) => selectedDims.value.includes(d.key))
       .map((d) => ({ ...d, fixed: freezeDims.value ? 'left' : undefined })),
-    ...metricDefs.filter((m) => !hiddenMetrics.value.includes(m.key))
+    ...metricDefs
+      .filter((m) => columnOrder.value.includes(m.key))
+      .sort((a, b) => columnOrder.value.indexOf(a.key) - columnOrder.value.indexOf(b.key))
   ].map((col) => ({
     title: col.title,
     key: col.key,
@@ -1870,22 +2043,21 @@ const maskName = (name) => {
 }
 
 const openFieldModal = () => {
-  draftHidden.value = [...hiddenMetrics.value]
   fieldModalOpen.value = true
 }
-const applyFieldConfig = () => {
-  hiddenMetrics.value = [...draftHidden.value]
+const applyColumnOrder = (order) => {
+  columnOrder.value = [...order]
   fieldModalOpen.value = false
-  message.success('字段配置已更新')
+  message.success('列配置已更新')
 }
-const resetFieldConfig = () => {
-  draftHidden.value = []
-}
-const toggleDraftField = (key, checked) => {
-  if (checked) draftHidden.value = draftHidden.value.filter((k) => k !== key)
-  else if (!draftHidden.value.includes(key)) draftHidden.value.push(key)
-}
-const handleExportTable = () => {
+/* 导出：长任务走进度弹窗，完成后关闭弹窗并用顶部轻提示收口 */
+const exportOpen = ref(false)
+const exportPercent = ref(0)
+const exportState = ref('running')
+const exportBackground = ref(false)
+let exportTimer = null
+
+const doExportTable = () => {
   const cols = tableColumns.value
   const header = cols.map((c) => c.title).join(',')
   const lines = sortedTableRows.value.map((row) =>
@@ -1895,7 +2067,7 @@ const handleExportTable = () => {
         if (c.key === 'revenue' || c.key === 'spend' || c.key === 'ecpm') {
           return Number(val).toFixed(2)
         }
-        if (c.key === 'fillRate' || c.key === 'completionRate') {
+        if (['fillRate', 'completionRate', 'localCvr', 'thirdCvr'].includes(c.key)) {
           return `${(Number(val) * 100).toFixed(2)}%`
         }
         return `"${String(val ?? '').replace(/"/g, '""')}"`
@@ -1911,7 +2083,47 @@ const handleExportTable = () => {
   link.download = `BI报表Demo_明细数据_${dayjs().format('YYYYMMDD_HHmm')}.csv`
   link.click()
   URL.revokeObjectURL(url)
-  message.success('导出成功，已按当前维度与字段配置导出')
+}
+
+const handleExportTable = () => {
+  exportOpen.value = true
+  exportPercent.value = 0
+  exportState.value = 'running'
+  exportBackground.value = false
+  clearInterval(exportTimer)
+  exportTimer = setInterval(() => {
+    exportPercent.value = Math.min(100, exportPercent.value + 8 + Math.random() * 10)
+    if (exportPercent.value >= 100) {
+      clearInterval(exportTimer)
+      exportPercent.value = 100
+      exportState.value = 'done'
+      doExportTable()
+      if (exportBackground.value) {
+        notification.success({
+          message: '导出完成',
+          description: '明细数据_2026-12-11.xlsx 已生成，可在下载列表查看。',
+          duration: 4.5
+        })
+      } else {
+        message.success('导出成功，已按当前维度与字段配置导出')
+        setTimeout(() => { exportOpen.value = false }, 1000)
+      }
+    }
+  }, 240)
+}
+const cancelExport = () => {
+  clearInterval(exportTimer)
+  exportOpen.value = false
+  message.info('已取消导出，未生成文件')
+}
+const backgroundExport = () => {
+  exportBackground.value = true
+  exportOpen.value = false
+  notification.info({
+    message: '导出任务已转入后台',
+    description: '完成后将在右上角通知你，可继续浏览报表。',
+    duration: 4.5
+  })
 }
 
 /* ==================== 格式化 ==================== */
@@ -1947,9 +2159,14 @@ const trendOption = () => ({
   tooltip: {
     trigger: 'axis',
     axisPointer: { type: 'line', lineStyle: { color: '#c5d3e8' } },
-    valueFormatter: (v) => (trendSeries.value.unit ? fmtMoney(v) : fmtNum(v))
+    formatter: (params) => {
+      const p = params[0]
+      const g = periodGroups.value[p.dataIndex]
+      const val = trendSeries.value.unit ? fmtMoney(p.value) : fmtNum(p.value)
+      return `${g ? g.rangeText : p.axisValue}<br/>${p.marker}${trendSeries.value.name}：${val}`
+    }
   },
-  xAxis: { type: 'category', boundaryGap: false, data: dayLabels.value, ...axisStyle },
+  xAxis: { type: 'category', boundaryGap: false, data: periodLabels.value, ...axisStyle },
   yAxis: {
     type: 'value',
     ...axisStyle,
@@ -1962,7 +2179,9 @@ const trendOption = () => ({
     name: trendSeries.value.name,
     type: 'line',
     smooth: true,
-    symbol: 'none',
+    showSymbol: trendSeries.value.data.length <= 6,
+    symbol: 'circle',
+    symbolSize: 6,
     lineStyle: { width: 2, color: '#1677ff' },
     itemStyle: { color: '#1677ff' },
     areaStyle: {
@@ -2079,10 +2298,11 @@ watch(demoTab, (val) => {
   })
 })
 
-watch([trendSeries, localBars, localPie, dayLabels], () => nextTick(renderCharts))
+watch([trendSeries, localBars, localPie, periodGroups], () => nextTick(renderCharts))
 
 onBeforeUnmount(() => {
   clearTimeout(initTimer)
+  clearInterval(exportTimer)
   chartObserver?.disconnect()
   window.removeEventListener('resize', handleResize)
   trendChart?.dispose()
@@ -2329,8 +2549,6 @@ onBeforeUnmount(() => {
 .bi-th-sort:hover { background: #e6f4ff; color: #1677ff; }
 .bi-th-sort.is-active { background: #1677ff; color: #fff; }
 .bi-th-sort-no { font-size: 11px; line-height: 1; }
-.bi-field-hint { font-size: 12px; color: #8c98a8; margin-bottom: 10px; }
-.bi-field-item { display: flex; margin: 0 0 8px; }
 
 .anno-details {
   margin-top: 8px; background: #fff; border: 1px solid #f0f0f0; border-radius: 8px;
@@ -2339,6 +2557,15 @@ onBeforeUnmount(() => {
 .anno-details summary { cursor: pointer; font-weight: 600; color: #475569; }
 .anno-details ul { margin: 8px 0 0; padding-left: 20px; }
 .anno-details li { line-height: 1.9; }
+
+/* 导出进度弹窗 */
+.bi-export-file { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.bi-export-name { font-size: 14px; font-weight: 500; color: #0f2243; }
+.bi-export-scope { font-size: 12px; color: #9ca3af; }
+.bi-export-percent { font-size: 32px; font-weight: 600; color: #1677ff; line-height: 1.2; }
+.bi-export-percent span { margin-left: 2px; font-size: 15px; font-weight: 500; }
+.bi-export-hint { margin-top: 4px; font-size: 12px; color: #6b7a94; }
+.bi-export-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 @media (max-width: 1280px) {
   .bi-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
